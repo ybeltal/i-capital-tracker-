@@ -45,6 +45,7 @@ export default function App() {
 
   // Default first-screen landing: Executive Dashboard
   const [activeTab, setActiveTab] = useState('dashboard')
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [previewRole, setPreviewRole] = useState('')
   const [refreshVersion, setRefreshVersion] = useState(0)
   const [globalToast, setGlobalToast] = useState('')
@@ -191,6 +192,7 @@ export default function App() {
     profile?.email === 'ybeltalsemagn8899@gmail.com' ||
     profile?.email === 'ybeltal@icapitalafrica.org'
   const isEffectiveSuperAdmin = effectiveRole === 'admin'
+  const activeTabMeta = TABS.find((t) => t.id === activeTab) || TABS[0]
 
   if (authLoading) {
     return (
@@ -217,7 +219,7 @@ export default function App() {
     )
   }
 
-  // Dual-Panel Login Gateway (Strict 3-Color Brand Identity)
+  // Dual-Panel Horizontal Login Gateway (Preserved)
   if (!session) {
     return (
       <div
@@ -496,506 +498,699 @@ export default function App() {
     )
   }
 
-  // Authenticated Platform
+  // Authenticated Platform — Vertical Left Sidebar + Horizontal Top Workspace Header
   return (
     <div
       style={{
         minHeight: '100vh',
+        display: 'flex',
         backgroundColor: BRAND.canvas,
         fontFamily: BRAND.fontBody,
         color: BRAND.deepBlue,
       }}
     >
-      {/* 1. Header — Primary Deep Blue Anchor */}
-      <header
+      {/* ========================================================= */}
+      {/* 1. VERTICAL LEFT SIDEBAR (DEEP BLUE #253E5E)              */}
+      {/* ========================================================= */}
+      <aside
         style={{
-          background: `linear-gradient(90deg, ${BRAND.deepBlueDark} 0%, ${BRAND.deepBlue} 100%)`,
+          width: sidebarCollapsed ? 76 : 254,
+          flexShrink: 0,
+          background: `linear-gradient(180deg, ${BRAND.deepBlueDark} 0%, ${BRAND.deepBlue} 100%)`,
           color: BRAND.white,
-          padding: '10px 24px',
+          borderRight: `3px solid ${BRAND.orange}`,
+          position: 'sticky',
+          top: 0,
+          height: '100vh',
           display: 'flex',
+          flexDirection: 'column',
           justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 12,
-          borderBottom: `3px solid ${BRAND.orange}`,
+          overflowY: 'auto',
+          transition: 'width 0.2s ease',
+          zIndex: 50,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ background: BRAND.white, padding: '3px 8px', borderRadius: 5, display: 'flex', alignItems: 'center' }}>
-            <img
-              src="/logo.png"
-              alt="The i-Capital Africa Institute"
-              onError={(e) => {
-                e.target.style.display = 'none'
-                e.target.parentNode.innerText = 'i-CAPITAL'
-              }}
-              style={{ height: 22, width: 44, objectFit: 'contain' }}
-            />
-          </div>
-
-          <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: '0.6px', fontFamily: BRAND.fontHeading }}>
-            THE i-CAPITAL CRM
-          </span>
-
-          <span
+        {/* Top Brand Block + Navigation List */}
+        <div>
+          <div
             style={{
-              fontSize: 10,
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              background: activeRoleConfig.badgeBg,
-              color: activeRoleConfig.badgeText,
-              border: activeRoleConfig.badgeBorder,
-              padding: '3px 9px',
-              borderRadius: 4,
+              padding: sidebarCollapsed ? '14px 10px' : '16px 16px 14px 16px',
+              borderBottom: '1px solid rgba(74, 125, 188, 0.28)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: sidebarCollapsed ? 'center' : 'space-between',
+              gap: 8,
             }}
           >
-            {activeRoleConfig.label}
-          </span>
+            {!sidebarCollapsed && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                <div
+                  style={{
+                    background: BRAND.white,
+                    padding: '3px 7px',
+                    borderRadius: 5,
+                    display: 'flex',
+                    alignItems: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <img
+                    src="/logo.png"
+                    alt="The i-Capital Africa Institute"
+                    onError={(e) => {
+                      e.target.style.display = 'none'
+                      e.target.parentNode.innerText = 'i-C'
+                    }}
+                    style={{ height: 22, width: 44, objectFit: 'contain' }}
+                  />
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div
+                    style={{
+                      fontSize: 13,
+                      fontWeight: 700,
+                      letterSpacing: '0.5px',
+                      fontFamily: BRAND.fontHeading,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    THE i-CAPITAL CRM
+                  </div>
+                  <div style={{ fontSize: 9.5, color: BRAND.lightBlueBorder }}>
+                    icapitalafrica.org
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              style={{
+                background: 'rgba(74, 125, 188, 0.24)',
+                border: `1px solid ${BRAND.lightBlue}`,
+                borderRadius: 6,
+                width: 30,
+                height: 30,
+                color: BRAND.white,
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              {sidebarCollapsed ? '☰' : '«'}
+            </button>
+          </div>
+
+          {/* Role Badge Strip inside Sidebar */}
+          {!sidebarCollapsed && (
+            <div style={{ padding: '12px 16px 6px 16px' }}>
+              <span
+                style={{
+                  display: 'inline-block',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  background: activeRoleConfig.badgeBg,
+                  color: activeRoleConfig.badgeText,
+                  border: activeRoleConfig.badgeBorder,
+                  padding: '3px 9px',
+                  borderRadius: 4,
+                  letterSpacing: '0.4px',
+                }}
+              >
+                {activeRoleConfig.label}
+              </span>
+            </div>
+          )}
+
+          {/* Vertical Navigation Tabs */}
+          <nav style={{ padding: '10px 8px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {!sidebarCollapsed && (
+              <div
+                style={{
+                  fontSize: 9.5,
+                  fontWeight: 700,
+                  letterSpacing: '0.8px',
+                  color: BRAND.lightBlueBorder,
+                  padding: '4px 10px 6px 10px',
+                  textTransform: 'uppercase',
+                }}
+              >
+                Workspace Modules
+              </div>
+            )}
+
+            {TABS.map((tab) => {
+              const isActive = activeTab === tab.id
+              const showProjectsBadge = tab.id === 'projects' && notifCounts.total > 0
+
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  title={sidebarCollapsed ? tab.label : undefined}
+                  onClick={() => setActiveTab(tab.id)}
+                  style={{
+                    width: '100%',
+                    padding: sidebarCollapsed ? '11px 0' : '10px 12px',
+                    border: 'none',
+                    borderLeft: isActive
+                      ? `4px solid ${BRAND.orange}`
+                      : '4px solid transparent',
+                    borderRadius: '0 8px 8px 0',
+                    background: isActive ? BRAND.lightBlue : 'transparent',
+                    color: isActive ? BRAND.white : BRAND.lightBlueTint,
+                    fontWeight: isActive ? 700 : 600,
+                    fontSize: 12.5,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: sidebarCollapsed ? 'center' : 'space-between',
+                    gap: 10,
+                    textAlign: 'left',
+                    position: 'relative',
+                  }}
+                >
+                  <span
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 10,
+                      minWidth: 0,
+                    }}
+                  >
+                    <span style={{ fontSize: 15, flexShrink: 0 }}>{tab.icon}</span>
+                    {!sidebarCollapsed && (
+                      <span
+                        style={{
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {tab.label}
+                      </span>
+                    )}
+                  </span>
+
+                  {showProjectsBadge && (
+                    <span
+                      style={{
+                        background: BRAND.orange,
+                        color: BRAND.white,
+                        fontSize: 10,
+                        fontWeight: 800,
+                        padding: '1px 6px',
+                        borderRadius: 999,
+                        lineHeight: '14px',
+                        position: sidebarCollapsed ? 'absolute' : 'static',
+                        top: sidebarCollapsed ? 4 : undefined,
+                        right: sidebarCollapsed ? 8 : undefined,
+                      }}
+                    >
+                      {notifCounts.total}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </nav>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {/* LIVE ROLE-TARGETED NOTIFICATION BELL */}
-          <NotificationBell
-            userProfile={profile}
-            effectiveRole={effectiveRole}
-            onNavigateTab={(tab) => setActiveTab(tab)}
-            onNavigateToProject={(projectId) => {
-              setFocusProjectId(projectId)
-              setActiveTab('projects')
-            }}
-            onUnreadCountChange={(counts) => setNotifCounts(counts)}
-          />
+        {/* Bottom Governance & Help Controls */}
+        <div
+          style={{
+            padding: sidebarCollapsed ? '12px 8px' : '12px 12px 16px 12px',
+            borderTop: '1px solid rgba(74, 125, 188, 0.28)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 6,
+          }}
+        >
+          {!sidebarCollapsed && (
+            <div
+              style={{
+                fontSize: 9.5,
+                fontWeight: 700,
+                letterSpacing: '0.8px',
+                color: BRAND.lightBlueBorder,
+                padding: '0 4px 4px 4px',
+                textTransform: 'uppercase',
+              }}
+            >
+              Governance &amp; Help
+            </div>
+          )}
 
           <button
             type="button"
+            title="Take 60s Tour"
             onClick={() => setShowTour(true)}
             style={{
-              padding: '6px 12px',
-              backgroundColor: 'rgba(74, 125, 188, 0.25)',
+              width: '100%',
+              padding: sidebarCollapsed ? '8px 0' : '8px 10px',
+              backgroundColor: 'rgba(74, 125, 188, 0.22)',
               color: BRAND.white,
               border: `1px solid ${BRAND.lightBlue}`,
-              borderRadius: 6,
+              borderRadius: 7,
               cursor: 'pointer',
               fontWeight: 700,
-              fontSize: 11,
+              fontSize: 11.5,
               display: 'flex',
               alignItems: 'center',
-              gap: 6,
+              justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
+              gap: 8,
             }}
           >
             <span>⚡</span>
-            <span>Take 60s Tour</span>
+            {!sidebarCollapsed && <span>Take 60s Tour</span>}
           </button>
 
           <button
             type="button"
+            title="User Manual & SOP"
             onClick={() => setShowUserGuide(true)}
             style={{
-              padding: '6px 12px',
+              width: '100%',
+              padding: sidebarCollapsed ? '8px 0' : '8px 10px',
               backgroundColor: BRAND.lightBlue,
               color: BRAND.white,
               border: 'none',
-              borderRadius: 6,
+              borderRadius: 7,
               cursor: 'pointer',
               fontWeight: 700,
-              fontSize: 11,
+              fontSize: 11.5,
               display: 'flex',
               alignItems: 'center',
-              gap: 6,
+              justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
+              gap: 8,
             }}
           >
             <span>📘</span>
-            <span>User Manual &amp; SOP</span>
+            {!sidebarCollapsed && <span>User Manual &amp; SOP</span>}
           </button>
 
           {isActualAdmin && (
             <button
               type="button"
+              title="Manage Roles"
               onClick={() => setShowRoleManager(true)}
               style={{
-                padding: '6px 12px',
+                width: '100%',
+                padding: sidebarCollapsed ? '8px 0' : '8px 10px',
                 backgroundColor: BRAND.orange,
                 color: BRAND.white,
                 border: 'none',
-                borderRadius: 6,
+                borderRadius: 7,
                 cursor: 'pointer',
                 fontWeight: 700,
-                fontSize: 11,
+                fontSize: 11.5,
                 display: 'flex',
                 alignItems: 'center',
-                gap: 6,
+                justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
+                gap: 8,
               }}
             >
               <span>🛡️</span>
-              <span>Manage Roles</span>
+              {!sidebarCollapsed && <span>Manage Roles</span>}
             </button>
           )}
-
-          {isActualAdmin && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-                background: BRAND.deepBlueDark,
-                border: `1px solid ${BRAND.lightBlue}`,
-                padding: '3px 8px',
-                borderRadius: 6,
-              }}
-            >
-              <span style={{ fontSize: 10, color: BRAND.lightBlueBorder, fontWeight: 700 }}>VIEW:</span>
-              <select
-                value={previewRole || profile?.role || 'admin'}
-                onChange={(e) => setPreviewRole(e.target.value === profile?.role ? '' : e.target.value)}
-                style={{
-                  background: 'transparent',
-                  color: BRAND.white,
-                  border: 'none',
-                  fontSize: 11,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  outline: 'none',
-                }}
-              >
-                <option value="admin" style={{ background: BRAND.deepBlue }}>Executive Admin</option>
-                <option value="exec_mgmt" style={{ background: BRAND.deepBlue }}>Senior Management</option>
-                <option value="smeal" style={{ background: BRAND.deepBlue }}>SMEAL Team</option>
-                <option value="bd_manager" style={{ background: BRAND.deepBlue }}>BD Manager</option>
-                <option value="tech_lead" style={{ background: BRAND.deepBlue }}>Technical Lead</option>
-                <option value="sales_officer" style={{ background: BRAND.deepBlue }}>Sales Officer</option>
-                <option value="read_only" style={{ background: BRAND.deepBlue }}>Reporting Viewer</option>
-              </select>
-            </div>
-          )}
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              background: BRAND.deepBlueDark,
-              padding: '4px 10px',
-              borderRadius: 20,
-              fontSize: 11,
-              border: `1px solid rgba(74, 125, 188, 0.45)`,
-            }}
-          >
-            <span style={{ fontWeight: 700, color: BRAND.white }}>{profile?.email?.split('@')[0]}</span>
-            <span style={{ fontSize: 9.5, color: BRAND.orange, fontWeight: 700 }}>
-              Scope: {profile?.assigned_sbu || 'All'}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleSignOut}
-            style={{
-              padding: '5px 10px',
-              background: 'transparent',
-              border: `1px solid ${BRAND.lightBlueBorder}`,
-              borderRadius: 6,
-              color: BRAND.lightBlueTint,
-              fontSize: 11,
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            Sign out
-          </button>
         </div>
-      </header>
+      </aside>
 
-      {/* SMEAL LIVE ACTION BANNER — Highlight Orange */}
-      {notifCounts.smealReview > 0 && activeRoleConfig.canApproveSmeal && activeTab !== 'projects' && (
-        <div
+      {/* ========================================================= */}
+      {/* 2. RIGHT WORKSPACE COLUMN (HORIZONTAL TOP BARS + CONTENT) */}
+      {/* ========================================================= */}
+      <div
+        style={{
+          flex: 1,
+          minWidth: 0,
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        {/* Top Horizontal Account & Session Bar */}
+        <header
           style={{
-            background: BRAND.orangeTint,
-            borderBottom: `1px solid ${BRAND.orangeBorder}`,
-            padding: '9px 24px',
+            background: `linear-gradient(90deg, ${BRAND.deepBlue} 0%, ${BRAND.deepBlueDark} 100%)`,
+            color: BRAND.white,
+            padding: '10px 24px',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             flexWrap: 'wrap',
-            gap: 10,
+            gap: 12,
+            borderBottom: `2px solid ${BRAND.orange}`,
+            position: 'sticky',
+            top: 0,
+            zIndex: 40,
           }}
         >
-          <div style={{ fontSize: 12.5, fontWeight: 700, color: BRAND.deepBlue }}>
-            <span style={{ color: BRAND.orange }}>🛡️ SMEAL Approval Required:</span>{' '}
-            {notifCounts.smealReview} signed agreement{notifCounts.smealReview === 1 ? '' : 's'} awaiting verification to unlock project delivery.
-          </div>
-          <button
-            type="button"
-            onClick={() => setActiveTab('projects')}
-            style={{
-              padding: '5px 12px',
-              borderRadius: 6,
-              border: 'none',
-              background: BRAND.orange,
-              color: BRAND.white,
-              fontSize: 11.5,
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            Open SMEAL Approval Desk →
-          </button>
-        </div>
-      )}
-
-      {/* 2. Quick Actions Bar */}
-      <section
-        style={{
-          background: BRAND.white,
-          borderBottom: `1px solid ${BRAND.border}`,
-          padding: '14px 24px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 12,
-        }}
-      >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 15, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
-              Welcome back, {profile?.full_name || profile?.email?.split('@')[0]}
-            </span>
-            <span style={{ fontSize: 11, color: BRAND.lightBlue, fontWeight: 700 }}>
-              Developed by Ybeltal Semagn
-            </span>
-          </div>
-          <div style={{ fontSize: 12, color: BRAND.textMuted, marginTop: 2 }}>
-            The i-Capital Africa Institute • Commercial Governance &amp; Revenue Operations Platform
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            onClick={() => setShowAiParserModal(true)}
-            style={{
-              padding: '7px 13px',
-              background: BRAND.lightBlue,
-              color: BRAND.white,
-              border: 'none',
-              borderRadius: 6,
-              fontSize: 11.5,
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            ✨ AI Tender Parser
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowNewProposalModal(true)}
-            style={{
-              padding: '7px 13px',
-              background: BRAND.orange,
-              color: BRAND.white,
-              border: 'none',
-              borderRadius: 6,
-              fontSize: 11.5,
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            + New Proposal
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowNewLeadModal(true)}
-            style={{
-              padding: '7px 13px',
-              background: BRAND.white,
-              color: BRAND.deepBlue,
-              border: `1px solid ${BRAND.lightBlueBorder}`,
-              borderRadius: 6,
-              fontSize: 11.5,
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            + New Lead
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowNewClientModal(true)}
-            style={{
-              padding: '7px 13px',
-              background: BRAND.white,
-              color: BRAND.deepBlue,
-              border: `1px solid ${BRAND.lightBlueBorder}`,
-              borderRadius: 6,
-              fontSize: 11.5,
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            + New Client
-          </button>
-        </div>
-      </section>
-
-      {/* 3. Navigation Tabs — Light Blue Active Indicator */}
-      <nav
-        style={{
-          background: BRAND.white,
-          padding: '0 24px',
-          borderBottom: `1px solid ${BRAND.border}`,
-          display: 'flex',
-          gap: 6,
-          overflowX: 'auto',
-        }}
-      >
-        {TABS.map((tab) => {
-          const isActive = activeTab === tab.id
-          const showProjectsBadge = tab.id === 'projects' && notifCounts.total > 0
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ fontSize: 16 }}>{activeTabMeta.icon}</span>
+            <span
               style={{
-                padding: '12px 16px',
+                fontSize: 15,
+                fontWeight: 700,
+                fontFamily: BRAND.fontHeading,
+                letterSpacing: '0.3px',
+              }}
+            >
+              {activeTabMeta.label}
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            {/* LIVE ROLE-TARGETED NOTIFICATION BELL */}
+            <NotificationBell
+              userProfile={profile}
+              effectiveRole={effectiveRole}
+              onNavigateTab={(tab) => setActiveTab(tab)}
+              onNavigateToProject={(projectId) => {
+                setFocusProjectId(projectId)
+                setActiveTab('projects')
+              }}
+              onUnreadCountChange={(counts) => setNotifCounts(counts)}
+            />
+
+            {isActualAdmin && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  background: BRAND.deepBlueDark,
+                  border: `1px solid ${BRAND.lightBlue}`,
+                  padding: '3px 8px',
+                  borderRadius: 6,
+                }}
+              >
+                <span style={{ fontSize: 10, color: BRAND.lightBlueBorder, fontWeight: 700 }}>VIEW:</span>
+                <select
+                  value={previewRole || profile?.role || 'admin'}
+                  onChange={(e) => setPreviewRole(e.target.value === profile?.role ? '' : e.target.value)}
+                  style={{
+                    background: 'transparent',
+                    color: BRAND.white,
+                    border: 'none',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    outline: 'none',
+                  }}
+                >
+                  <option value="admin" style={{ background: BRAND.deepBlue }}>Executive Admin</option>
+                  <option value="exec_mgmt" style={{ background: BRAND.deepBlue }}>Senior Management</option>
+                  <option value="smeal" style={{ background: BRAND.deepBlue }}>SMEAL Team</option>
+                  <option value="bd_manager" style={{ background: BRAND.deepBlue }}>BD Manager</option>
+                  <option value="tech_lead" style={{ background: BRAND.deepBlue }}>Technical Lead</option>
+                  <option value="sales_officer" style={{ background: BRAND.deepBlue }}>Sales Officer</option>
+                  <option value="read_only" style={{ background: BRAND.deepBlue }}>Reporting Viewer</option>
+                </select>
+              </div>
+            )}
+
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                background: BRAND.deepBlueDark,
+                padding: '4px 10px',
+                borderRadius: 20,
+                fontSize: 11,
+                border: '1px solid rgba(74, 125, 188, 0.45)',
+              }}
+            >
+              <span style={{ fontWeight: 700, color: BRAND.white }}>{profile?.email?.split('@')[0]}</span>
+              <span style={{ fontSize: 9.5, color: BRAND.orange, fontWeight: 700 }}>
+                Scope: {profile?.assigned_sbu || 'All'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSignOut}
+              style={{
+                padding: '5px 10px',
+                background: 'transparent',
+                border: `1px solid ${BRAND.lightBlueBorder}`,
+                borderRadius: 6,
+                color: BRAND.lightBlueTint,
+                fontSize: 11,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Sign out
+            </button>
+          </div>
+        </header>
+
+        {/* SMEAL LIVE ACTION BANNER — Highlight Orange */}
+        {notifCounts.smealReview > 0 && activeRoleConfig.canApproveSmeal && activeTab !== 'projects' && (
+          <div
+            style={{
+              background: BRAND.orangeTint,
+              borderBottom: `1px solid ${BRAND.orangeBorder}`,
+              padding: '9px 24px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 10,
+            }}
+          >
+            <div style={{ fontSize: 12.5, fontWeight: 700, color: BRAND.deepBlue }}>
+              <span style={{ color: BRAND.orange }}>🛡️ SMEAL Approval Required:</span>{' '}
+              {notifCounts.smealReview} signed agreement{notifCounts.smealReview === 1 ? '' : 's'} awaiting verification to unlock project delivery.
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('projects')}
+              style={{
+                padding: '5px 12px',
+                borderRadius: 6,
                 border: 'none',
-                background: isActive ? BRAND.lightBlueTint : 'transparent',
-                borderBottom: isActive ? `3px solid ${BRAND.lightBlue}` : '3px solid transparent',
-                color: isActive ? BRAND.deepBlue : BRAND.textMuted,
-                fontWeight: isActive ? 700 : 600,
-                fontSize: 12.5,
+                background: BRAND.orange,
+                color: BRAND.white,
+                fontSize: 11.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Open SMEAL Approval Desk →
+            </button>
+          </div>
+        )}
+
+        {/* Horizontal Quick Actions Strip */}
+        <section
+          style={{
+            background: BRAND.white,
+            borderBottom: `1px solid ${BRAND.border}`,
+            padding: '12px 24px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 15, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+                Welcome back, {profile?.full_name || profile?.email?.split('@')[0]}
+              </span>
+              <span style={{ fontSize: 11, color: BRAND.lightBlue, fontWeight: 700 }}>
+                Developed by Ybeltal Semagn
+              </span>
+            </div>
+            <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 2 }}>
+              The i-Capital Africa Institute • Commercial Governance &amp; Revenue Operations Platform
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => setShowAiParserModal(true)}
+              style={{
+                padding: '7px 13px',
+                background: BRAND.lightBlue,
+                color: BRAND.white,
+                border: 'none',
+                borderRadius: 6,
+                fontSize: 11.5,
+                fontWeight: 700,
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 6,
-                whiteSpace: 'nowrap',
               }}
             >
-              <span>{tab.icon}</span>
-              <span>{tab.label}</span>
-              {showProjectsBadge && (
-                <span
-                  style={{
-                    background: BRAND.orange,
-                    color: BRAND.white,
-                    fontSize: 10,
-                    fontWeight: 800,
-                    padding: '1px 6px',
-                    borderRadius: 999,
-                    lineHeight: '14px',
-                  }}
-                >
-                  {notifCounts.total}
-                </span>
-              )}
+              ✨ AI Tender Parser
             </button>
-          )
-        })}
-      </nav>
 
-      {/* 4. Active Tab Content */}
-      <main style={{ padding: '24px 28px', maxWidth: 1440, margin: '0 auto' }}>
-        {activeTab === 'dashboard' && (
-          <div key={`dash-${refreshVersion}`}>
-            <SummaryDashboard onNavigateTab={(tab) => setActiveTab(tab)} />
-            <WinRateVelocityPanel />
+            <button
+              type="button"
+              onClick={() => setShowNewProposalModal(true)}
+              style={{
+                padding: '7px 13px',
+                background: BRAND.orange,
+                color: BRAND.white,
+                border: 'none',
+                borderRadius: 6,
+                fontSize: 11.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              + New Proposal
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowNewLeadModal(true)}
+              style={{
+                padding: '7px 13px',
+                background: BRAND.white,
+                color: BRAND.deepBlue,
+                border: `1px solid ${BRAND.lightBlueBorder}`,
+                borderRadius: 6,
+                fontSize: 11.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              + New Lead
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowNewClientModal(true)}
+              style={{
+                padding: '7px 13px',
+                background: BRAND.white,
+                color: BRAND.deepBlue,
+                border: `1px solid ${BRAND.lightBlueBorder}`,
+                borderRadius: 6,
+                fontSize: 11.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              + New Client
+            </button>
           </div>
-        )}
+        </section>
 
-        {activeTab === 'proposals' && (
-          <div>
-            {selectedProposal ? (
-              <ProposalEditor
-                proposal={selectedProposal}
-                userProfile={profile}
-                effectiveRole={effectiveRole}
-                isSuperAdmin={isEffectiveSuperAdmin}
-                onRefresh={triggerRefresh}
-                onClose={() => setSelectedProposal(null)}
-              />
-            ) : (
-              <ProposalList
-                userProfile={profile}
-                effectiveRole={effectiveRole}
-                isSuperAdmin={isEffectiveSuperAdmin}
-                refreshVersion={refreshVersion}
-                onRefresh={triggerRefresh}
-                onNavigateTab={(tab) => setActiveTab(tab)}
-                onSelectProposal={(p) => setSelectedProposal(p)}
-                onNewProposal={() => setShowNewProposalModal(true)}
-              />
-            )}
-          </div>
-        )}
+        {/* Active Tab Workspace Content */}
+        <main style={{ padding: '22px 24px', width: '100%', maxWidth: 1440, margin: '0 auto' }}>
+          {activeTab === 'dashboard' && (
+            <div key={`dash-${refreshVersion}`}>
+              <SummaryDashboard onNavigateTab={(tab) => setActiveTab(tab)} />
+              <WinRateVelocityPanel />
+            </div>
+          )}
 
-        {activeTab === 'projects' && (
-          <ProjectTracker
-            userProfile={profile}
-            effectiveRole={effectiveRole}
-            isSuperAdmin={isEffectiveSuperAdmin}
-            focusProjectId={focusProjectId}
-            onClearFocusProject={() => setFocusProjectId(null)}
-            onRefresh={triggerRefresh}
-          />
-        )}
+          {activeTab === 'proposals' && (
+            <div>
+              {selectedProposal ? (
+                <ProposalEditor
+                  proposal={selectedProposal}
+                  userProfile={profile}
+                  effectiveRole={effectiveRole}
+                  isSuperAdmin={isEffectiveSuperAdmin}
+                  onRefresh={triggerRefresh}
+                  onClose={() => setSelectedProposal(null)}
+                />
+              ) : (
+                <ProposalList
+                  userProfile={profile}
+                  effectiveRole={effectiveRole}
+                  isSuperAdmin={isEffectiveSuperAdmin}
+                  refreshVersion={refreshVersion}
+                  onRefresh={triggerRefresh}
+                  onNavigateTab={(tab) => setActiveTab(tab)}
+                  onSelectProposal={(p) => setSelectedProposal(p)}
+                  onNewProposal={() => setShowNewProposalModal(true)}
+                />
+              )}
+            </div>
+          )}
 
-        {activeTab === 'leads' && (
-          <div>
-            {selectedLead ? (
-              <LeadEditor
-                lead={selectedLead}
-                userProfile={profile}
-                onClose={() => setSelectedLead(null)}
-              />
-            ) : (
-              <LeadList
-                key={`leads-${refreshVersion}`}
-                userProfile={profile}
-                onSelectLead={(l) => setSelectedLead(l)}
-                onNewLead={() => setShowNewLeadModal(true)}
-              />
-            )}
-          </div>
-        )}
+          {activeTab === 'projects' && (
+            <ProjectTracker
+              userProfile={profile}
+              effectiveRole={effectiveRole}
+              isSuperAdmin={isEffectiveSuperAdmin}
+              focusProjectId={focusProjectId}
+              onClearFocusProject={() => setFocusProjectId(null)}
+              onRefresh={triggerRefresh}
+            />
+          )}
 
-        {activeTab === 'marketing' && (
-          <DigitalMarketingLeads
-            userProfile={profile}
-            onRefresh={triggerRefresh}
-          />
-        )}
+          {activeTab === 'leads' && (
+            <div>
+              {selectedLead ? (
+                <LeadEditor
+                  lead={selectedLead}
+                  userProfile={profile}
+                  onClose={() => setSelectedLead(null)}
+                />
+              ) : (
+                <LeadList
+                  key={`leads-${refreshVersion}`}
+                  userProfile={profile}
+                  onSelectLead={(l) => setSelectedLead(l)}
+                  onNewLead={() => setShowNewLeadModal(true)}
+                />
+              )}
+            </div>
+          )}
 
-        {activeTab === 'clients' && (
-          <ClientDirectory
-            userProfile={profile}
-            refreshVersion={refreshVersion}
-            onRefresh={triggerRefresh}
-            onNewClient={() => setShowNewClientModal(true)}
-          />
-        )}
+          {activeTab === 'marketing' && (
+            <DigitalMarketingLeads
+              userProfile={profile}
+              onRefresh={triggerRefresh}
+            />
+          )}
 
-        {activeTab === 'partners' && (
-          <PartnerTracker
-            userProfile={profile}
-            effectiveRole={effectiveRole}
-            isSuperAdmin={isEffectiveSuperAdmin}
-            onRefresh={triggerRefresh}
-          />
-        )}
+          {activeTab === 'clients' && (
+            <ClientDirectory
+              userProfile={profile}
+              refreshVersion={refreshVersion}
+              onRefresh={triggerRefresh}
+              onNewClient={() => setShowNewClientModal(true)}
+            />
+          )}
 
-        {activeTab === 'queue' && (
-          <FollowUpQueue key={`queue-${refreshVersion}`} userProfile={profile} />
-        )}
-      </main>
+          {activeTab === 'partners' && (
+            <PartnerTracker
+              userProfile={profile}
+              effectiveRole={effectiveRole}
+              isSuperAdmin={isEffectiveSuperAdmin}
+              onRefresh={triggerRefresh}
+            />
+          )}
+
+          {activeTab === 'queue' && (
+            <FollowUpQueue key={`queue-${refreshVersion}`} userProfile={profile} />
+          )}
+        </main>
+      </div>
 
       {/* ========================================================= */}
-      {/* 5. PROTECTED FLOATING MODALS (NO OUTSIDE-CLICK CLOSE)     */}
+      {/* 3. PROTECTED FLOATING MODALS (NO OUTSIDE-CLICK CLOSE)     */}
       {/* ========================================================= */}
 
       {/* AI Tender Parser Modal */}
