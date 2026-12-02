@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { supabase } from './supabase'
 import './index.css'
 import { BRAND, ROLE_CONFIGS } from './brandTheme'
+import { useElasticIndicator } from './motion'
 
 // Core Governance & Dashboards
 import SummaryDashboard from './SummaryDashboard'
@@ -71,6 +72,13 @@ export default function App() {
   const [passwordInput, setPasswordInput] = useState('')
   const [loginError, setLoginError] = useState('')
   const [submittingLogin, setSubmittingLogin] = useState(false)
+
+  // Exact clip-path elastic vertical indicator (360ms lead / 580ms trail / 450ms cross)
+  const sidebarMotion = useElasticIndicator(
+    activeTab,
+    { radius: '0px 8px 8px 0px' },
+    [sidebarCollapsed, Boolean(session)]
+  )
 
   const triggerRefresh = () => setRefreshVersion((v) => v + 1)
 
@@ -219,7 +227,7 @@ export default function App() {
     )
   }
 
-  // Dual-Panel Horizontal Login Gateway (Preserved)
+  // Dual-Panel Horizontal Login Gateway (Unchanged colors & content)
   if (!session) {
     return (
       <div
@@ -235,6 +243,7 @@ export default function App() {
         }}
       >
         <div
+          className="crm-modal-card"
           style={{
             width: '100%',
             maxWidth: 960,
@@ -307,7 +316,7 @@ export default function App() {
                 Multi-SBU commercial pipeline tracking, post-win project delivery governance, and SMEAL reporting for The Firm (icapitalafrica.org).
               </p>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div className="crm-stagger-grid" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
                   <div style={{ background: 'rgba(74, 125, 188, 0.25)', border: `1px solid ${BRAND.lightBlue}`, padding: 8, borderRadius: 8, fontSize: 16 }}>🏛️</div>
                   <div>
@@ -498,7 +507,7 @@ export default function App() {
     )
   }
 
-  // Authenticated Platform — Vertical Left Sidebar + Horizontal Top Workspace Header
+  // Authenticated Platform — Vertical Left Sidebar with Clip-Path Elastic Pill
   return (
     <div
       style={{
@@ -526,11 +535,11 @@ export default function App() {
           flexDirection: 'column',
           justifyContent: 'space-between',
           overflowY: 'auto',
-          transition: 'width 0.2s ease',
+          transition: 'width 0.24s cubic-bezier(0.22, 1, 0.36, 1)',
           zIndex: 50,
         }}
       >
-        {/* Top Brand Block + Navigation List */}
+        {/* Top Brand Block + Vertical Navigation List */}
         <div>
           <div
             style={{
@@ -631,8 +640,8 @@ export default function App() {
             </div>
           )}
 
-          {/* Vertical Navigation Tabs */}
-          <nav style={{ padding: '10px 8px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {/* Vertical Navigation Tabs with Clip-Path Elastic Pill */}
+          <nav style={{ padding: '10px 8px' }}>
             {!sidebarCollapsed && (
               <div
                 style={{
@@ -640,7 +649,7 @@ export default function App() {
                   fontWeight: 700,
                   letterSpacing: '0.8px',
                   color: BRAND.lightBlueBorder,
-                  padding: '4px 10px 6px 10px',
+                  padding: '4px 10px 8px 10px',
                   textTransform: 'uppercase',
                 }}
               >
@@ -648,80 +657,106 @@ export default function App() {
               </div>
             )}
 
-            {TABS.map((tab) => {
-              const isActive = activeTab === tab.id
-              const showProjectsBadge = tab.id === 'projects' && notifCounts.total > 0
+            <div
+              ref={sidebarMotion.containerRef}
+              style={{
+                position: 'relative',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 4,
+              }}
+            >
+              {/* Full-track overlay clipped via inset(t r b l round ...) for liquid stretch */}
+              <div
+                ref={sidebarMotion.indicatorRef}
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  opacity: 0,
+                  background: BRAND.lightBlue,
+                  borderLeft: `4px solid ${BRAND.orange}`,
+                  pointerEvents: 'none',
+                  zIndex: 0,
+                  willChange: 'clip-path',
+                }}
+              />
 
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  title={sidebarCollapsed ? tab.label : undefined}
-                  onClick={() => setActiveTab(tab.id)}
-                  style={{
-                    width: '100%',
-                    padding: sidebarCollapsed ? '11px 0' : '10px 12px',
-                    border: 'none',
-                    borderLeft: isActive
-                      ? `4px solid ${BRAND.orange}`
-                      : '4px solid transparent',
-                    borderRadius: '0 8px 8px 0',
-                    background: isActive ? BRAND.lightBlue : 'transparent',
-                    color: isActive ? BRAND.white : BRAND.lightBlueTint,
-                    fontWeight: isActive ? 700 : 600,
-                    fontSize: 12.5,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: sidebarCollapsed ? 'center' : 'space-between',
-                    gap: 10,
-                    textAlign: 'left',
-                    position: 'relative',
-                  }}
-                >
-                  <span
+              {TABS.map((tab) => {
+                const isActive = activeTab === tab.id
+                const showProjectsBadge = tab.id === 'projects' && notifCounts.total > 0
+
+                return (
+                  <button
+                    key={tab.id}
+                    ref={sidebarMotion.registerItem(tab.id)}
+                    type="button"
+                    title={sidebarCollapsed ? tab.label : undefined}
+                    onClick={() => setActiveTab(tab.id)}
                     style={{
+                      width: '100%',
+                      padding: sidebarCollapsed ? '11px 0' : '10px 12px',
+                      border: 'none',
+                      borderLeft: '4px solid transparent',
+                      borderRadius: '0 8px 8px 0',
+                      background: 'transparent',
+                      color: isActive ? BRAND.white : BRAND.lightBlueTint,
+                      fontWeight: isActive ? 700 : 600,
+                      fontSize: 12.5,
+                      cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
+                      justifyContent: sidebarCollapsed ? 'center' : 'space-between',
                       gap: 10,
-                      minWidth: 0,
+                      textAlign: 'left',
+                      position: 'relative',
+                      zIndex: 1,
                     }}
                   >
-                    <span style={{ fontSize: 15, flexShrink: 0 }}>{tab.icon}</span>
-                    {!sidebarCollapsed && (
-                      <span
-                        style={{
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}
-                      >
-                        {tab.label}
-                      </span>
-                    )}
-                  </span>
-
-                  {showProjectsBadge && (
                     <span
                       style={{
-                        background: BRAND.orange,
-                        color: BRAND.white,
-                        fontSize: 10,
-                        fontWeight: 800,
-                        padding: '1px 6px',
-                        borderRadius: 999,
-                        lineHeight: '14px',
-                        position: sidebarCollapsed ? 'absolute' : 'static',
-                        top: sidebarCollapsed ? 4 : undefined,
-                        right: sidebarCollapsed ? 8 : undefined,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        minWidth: 0,
                       }}
                     >
-                      {notifCounts.total}
+                      <span style={{ fontSize: 15, flexShrink: 0 }}>{tab.icon}</span>
+                      {!sidebarCollapsed && (
+                        <span
+                          style={{
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          {tab.label}
+                        </span>
+                      )}
                     </span>
-                  )}
-                </button>
-              )
-            })}
+
+                    {showProjectsBadge && (
+                      <span
+                        style={{
+                          background: BRAND.orange,
+                          color: BRAND.white,
+                          fontSize: 10,
+                          fontWeight: 800,
+                          padding: '1px 6px',
+                          borderRadius: 999,
+                          lineHeight: '14px',
+                          position: sidebarCollapsed ? 'absolute' : 'static',
+                          top: sidebarCollapsed ? 4 : undefined,
+                          right: sidebarCollapsed ? 8 : undefined,
+                        }}
+                      >
+                        {notifCounts.total}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
           </nav>
         </div>
 
@@ -854,7 +889,7 @@ export default function App() {
             zIndex: 40,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div key={activeTab} className="crm-page-enter" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ fontSize: 16 }}>{activeTabMeta.icon}</span>
             <span
               style={{
@@ -958,6 +993,7 @@ export default function App() {
         {/* SMEAL LIVE ACTION BANNER — Highlight Orange */}
         {notifCounts.smealReview > 0 && activeRoleConfig.canApproveSmeal && activeTab !== 'projects' && (
           <div
+            className="crm-page-enter"
             style={{
               background: BRAND.orangeTint,
               borderBottom: `1px solid ${BRAND.orangeBorder}`,
@@ -1093,99 +1129,101 @@ export default function App() {
           </div>
         </section>
 
-        {/* Active Tab Workspace Content */}
+        {/* Active Tab Workspace Content (Smooth Blur-Fade Entrance on Every Module Switch) */}
         <main style={{ padding: '22px 24px', width: '100%', maxWidth: 1440, margin: '0 auto' }}>
-          {activeTab === 'dashboard' && (
-            <div key={`dash-${refreshVersion}`}>
-              <SummaryDashboard onNavigateTab={(tab) => setActiveTab(tab)} />
-              <WinRateVelocityPanel />
-            </div>
-          )}
+          <div key={activeTab} className="crm-page-enter">
+            {activeTab === 'dashboard' && (
+              <div key={`dash-${refreshVersion}`}>
+                <SummaryDashboard onNavigateTab={(tab) => setActiveTab(tab)} />
+                <WinRateVelocityPanel />
+              </div>
+            )}
 
-          {activeTab === 'proposals' && (
-            <div>
-              {selectedProposal ? (
-                <ProposalEditor
-                  proposal={selectedProposal}
-                  userProfile={profile}
-                  effectiveRole={effectiveRole}
-                  isSuperAdmin={isEffectiveSuperAdmin}
-                  onRefresh={triggerRefresh}
-                  onClose={() => setSelectedProposal(null)}
-                />
-              ) : (
-                <ProposalList
-                  userProfile={profile}
-                  effectiveRole={effectiveRole}
-                  isSuperAdmin={isEffectiveSuperAdmin}
-                  refreshVersion={refreshVersion}
-                  onRefresh={triggerRefresh}
-                  onNavigateTab={(tab) => setActiveTab(tab)}
-                  onSelectProposal={(p) => setSelectedProposal(p)}
-                  onNewProposal={() => setShowNewProposalModal(true)}
-                />
-              )}
-            </div>
-          )}
+            {activeTab === 'proposals' && (
+              <div>
+                {selectedProposal ? (
+                  <ProposalEditor
+                    proposal={selectedProposal}
+                    userProfile={profile}
+                    effectiveRole={effectiveRole}
+                    isSuperAdmin={isEffectiveSuperAdmin}
+                    onRefresh={triggerRefresh}
+                    onClose={() => setSelectedProposal(null)}
+                  />
+                ) : (
+                  <ProposalList
+                    userProfile={profile}
+                    effectiveRole={effectiveRole}
+                    isSuperAdmin={isEffectiveSuperAdmin}
+                    refreshVersion={refreshVersion}
+                    onRefresh={triggerRefresh}
+                    onNavigateTab={(tab) => setActiveTab(tab)}
+                    onSelectProposal={(p) => setSelectedProposal(p)}
+                    onNewProposal={() => setShowNewProposalModal(true)}
+                  />
+                )}
+              </div>
+            )}
 
-          {activeTab === 'projects' && (
-            <ProjectTracker
-              userProfile={profile}
-              effectiveRole={effectiveRole}
-              isSuperAdmin={isEffectiveSuperAdmin}
-              focusProjectId={focusProjectId}
-              onClearFocusProject={() => setFocusProjectId(null)}
-              onRefresh={triggerRefresh}
-            />
-          )}
+            {activeTab === 'projects' && (
+              <ProjectTracker
+                userProfile={profile}
+                effectiveRole={effectiveRole}
+                isSuperAdmin={isEffectiveSuperAdmin}
+                focusProjectId={focusProjectId}
+                onClearFocusProject={() => setFocusProjectId(null)}
+                onRefresh={triggerRefresh}
+              />
+            )}
 
-          {activeTab === 'leads' && (
-            <div>
-              {selectedLead ? (
-                <LeadEditor
-                  lead={selectedLead}
-                  userProfile={profile}
-                  onClose={() => setSelectedLead(null)}
-                />
-              ) : (
-                <LeadList
-                  key={`leads-${refreshVersion}`}
-                  userProfile={profile}
-                  onSelectLead={(l) => setSelectedLead(l)}
-                  onNewLead={() => setShowNewLeadModal(true)}
-                />
-              )}
-            </div>
-          )}
+            {activeTab === 'leads' && (
+              <div>
+                {selectedLead ? (
+                  <LeadEditor
+                    lead={selectedLead}
+                    userProfile={profile}
+                    onClose={() => setSelectedLead(null)}
+                  />
+                ) : (
+                  <LeadList
+                    key={`leads-${refreshVersion}`}
+                    userProfile={profile}
+                    onSelectLead={(l) => setSelectedLead(l)}
+                    onNewLead={() => setShowNewLeadModal(true)}
+                  />
+                )}
+              </div>
+            )}
 
-          {activeTab === 'marketing' && (
-            <DigitalMarketingLeads
-              userProfile={profile}
-              onRefresh={triggerRefresh}
-            />
-          )}
+            {activeTab === 'marketing' && (
+              <DigitalMarketingLeads
+                userProfile={profile}
+                onRefresh={triggerRefresh}
+              />
+            )}
 
-          {activeTab === 'clients' && (
-            <ClientDirectory
-              userProfile={profile}
-              refreshVersion={refreshVersion}
-              onRefresh={triggerRefresh}
-              onNewClient={() => setShowNewClientModal(true)}
-            />
-          )}
+            {activeTab === 'clients' && (
+              <ClientDirectory
+                userProfile={profile}
+                refreshVersion={refreshVersion}
+                onRefresh={triggerRefresh}
+                onNewClient={() => setShowNewClientModal(true)}
+              />
+            )}
 
-          {activeTab === 'partners' && (
-            <PartnerTracker
-              userProfile={profile}
-              effectiveRole={effectiveRole}
-              isSuperAdmin={isEffectiveSuperAdmin}
-              onRefresh={triggerRefresh}
-            />
-          )}
+            {activeTab === 'partners' && (
+              <PartnerTracker
+                userProfile={profile}
+                effectiveRole={effectiveRole}
+                isSuperAdmin={isEffectiveSuperAdmin}
+                onRefresh={triggerRefresh}
+              />
+            )}
 
-          {activeTab === 'queue' && (
-            <FollowUpQueue key={`queue-${refreshVersion}`} userProfile={profile} />
-          )}
+            {activeTab === 'queue' && (
+              <FollowUpQueue key={`queue-${refreshVersion}`} userProfile={profile} />
+            )}
+          </div>
         </main>
       </div>
 
@@ -1196,6 +1234,7 @@ export default function App() {
       {/* AI Tender Parser Modal */}
       {showAiParserModal && (
         <div
+          className="crm-modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -1210,6 +1249,7 @@ export default function App() {
           }}
         >
           <div
+            className="crm-modal-card"
             style={{
               background: BRAND.white,
               borderRadius: 14,
@@ -1255,6 +1295,7 @@ export default function App() {
       {/* New Proposal Modal */}
       {showNewProposalModal && (
         <div
+          className="crm-modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -1269,6 +1310,7 @@ export default function App() {
           }}
         >
           <div
+            className="crm-modal-card"
             style={{
               background: BRAND.white,
               borderRadius: 14,
@@ -1314,6 +1356,7 @@ export default function App() {
       {/* New Lead Modal */}
       {showNewLeadModal && (
         <div
+          className="crm-modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -1328,6 +1371,7 @@ export default function App() {
           }}
         >
           <div
+            className="crm-modal-card"
             style={{
               background: BRAND.white,
               borderRadius: 14,
@@ -1374,6 +1418,7 @@ export default function App() {
       {/* New Client Modal */}
       {showNewClientModal && (
         <div
+          className="crm-modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -1388,6 +1433,7 @@ export default function App() {
           }}
         >
           <div
+            className="crm-modal-card"
             style={{
               background: BRAND.white,
               borderRadius: 14,
@@ -1436,6 +1482,7 @@ export default function App() {
       {globalToast && (
         <div
           role="status"
+          className="crm-toast-enter"
           style={{
             position: 'fixed',
             bottom: 24,

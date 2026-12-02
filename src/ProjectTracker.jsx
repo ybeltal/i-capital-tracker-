@@ -1,6 +1,6 @@
 /**
  * THE i-CAPITAL AFRICA INSTITUTE — POST-WIN PROJECT DELIVERY TRACKER
- * Strict 3-Color Brand Identity (#253E5E, #4A7DBC, #F78019).
+ * Strict 3-Color Brand Identity (#253E5E, #4A7DBC, #F78019) + Liquid Motion System.
  * Preserves Mandatory Signed Agreement, SMEAL Approval Gate, PDF Status Report,
  * Live Notification Deep-Linking, Protected Modals, and Full Super Admin Control.
  */
@@ -9,6 +9,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { supabase } from './supabase'
 import SmealReportModal from './SmealReportModal'
 import { BRAND, getSmealBadgeStyle, getHealthBadgeStyle } from './brandTheme'
+import { useLiquidIndicator, AnimatedNumber } from './motion'
 
 const DELIVERY_STAGES = [
   '0. Pending SMEAL Approval',
@@ -140,6 +141,9 @@ export default function ProjectTracker({
 
   const [toastMsg, setToastMsg] = useState('')
 
+  // Liquid leading/trailing pill for horizontal filter tabs
+  const filterTabMotion = useLiquidIndicator(statusTab, [projects.length], { radius: 7 })
+
   const activeRole = effectiveRole || userProfile?.role || 'read_only'
   const hasSuperAdminAccess =
     typeof isSuperAdmin === 'boolean' ? isSuperAdmin : activeRole === 'admin'
@@ -155,7 +159,6 @@ export default function ProjectTracker({
     loadProjectsAndWonDeals()
   }, [])
 
-  // Auto-open specific project when clicked from NotificationBell
   useEffect(() => {
     if (!focusProjectId) return
 
@@ -916,56 +919,57 @@ export default function ProjectTracker({
         </div>
       </div>
 
-      {/* 2. TOP 4 GOVERNANCE KPI CARDS (Strict 3-Color Hierarchy) */}
+      {/* 2. TOP 4 GOVERNANCE KPI CARDS (STAGGERED BLUR-TO-SHARP + COUNT-UP) */}
       <div
+        className="crm-stagger-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
           gap: 14,
         }}
       >
-        <div style={{ background: BRAND.white, borderRadius: 12, padding: 16, border: `1px solid ${BRAND.border}`, borderLeft: `4px solid ${BRAND.orange}` }}>
+        <div className="crm-hover-card" style={{ background: BRAND.white, borderRadius: 12, padding: 16, border: `1px solid ${BRAND.border}`, borderLeft: `4px solid ${BRAND.orange}` }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.textMuted, textTransform: 'uppercase' }}>
             Pending SMEAL Approval
           </div>
           <div style={{ fontSize: 28, fontWeight: 700, color: BRAND.orange, marginTop: 4, fontFamily: BRAND.fontHeading }}>
-            {kpis.pendingSmeal}
+            <AnimatedNumber value={kpis.pendingSmeal} />
           </div>
           <div style={{ fontSize: 11, color: BRAND.textMuted, marginTop: 4 }}>
             Signed agreements awaiting SMEAL sign-off
           </div>
         </div>
 
-        <div style={{ background: BRAND.white, borderRadius: 12, padding: 16, border: `1px solid ${BRAND.border}`, borderLeft: `4px solid ${BRAND.lightBlue}` }}>
+        <div className="crm-hover-card" style={{ background: BRAND.white, borderRadius: 12, padding: 16, border: `1px solid ${BRAND.border}`, borderLeft: `4px solid ${BRAND.lightBlue}` }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.textMuted, textTransform: 'uppercase' }}>
             Approved &amp; In Delivery
           </div>
           <div style={{ fontSize: 28, fontWeight: 700, color: BRAND.lightBlue, marginTop: 4, fontFamily: BRAND.fontHeading }}>
-            {kpis.activeDelivery}
+            <AnimatedNumber value={kpis.activeDelivery} />
           </div>
           <div style={{ fontSize: 11, color: BRAND.textMuted, marginTop: 4 }}>
             Cleared by SMEAL &amp; executing milestones
           </div>
         </div>
 
-        <div style={{ background: BRAND.white, borderRadius: 12, padding: 16, border: `1px solid ${BRAND.border}`, borderLeft: `4px solid ${BRAND.deepBlue}` }}>
+        <div className="crm-hover-card" style={{ background: BRAND.white, borderRadius: 12, padding: 16, border: `1px solid ${BRAND.border}`, borderLeft: `4px solid ${BRAND.deepBlue}` }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.textMuted, textTransform: 'uppercase' }}>
             Closed &amp; Certified
           </div>
           <div style={{ fontSize: 28, fontWeight: 700, color: BRAND.deepBlue, marginTop: 4, fontFamily: BRAND.fontHeading }}>
-            {kpis.closedCount}
+            <AnimatedNumber value={kpis.closedCount} />
           </div>
           <div style={{ fontSize: 11, color: BRAND.textMuted, marginTop: 4 }}>
             Completed mandates &amp; recommendation letters
           </div>
         </div>
 
-        <div style={{ background: BRAND.deepBlue, borderRadius: 12, padding: 16, border: `1px solid ${BRAND.deepBlueDark}`, borderLeft: `4px solid ${BRAND.orange}` }}>
+        <div className="crm-hover-card" style={{ background: BRAND.deepBlue, borderRadius: 12, padding: 16, border: `1px solid ${BRAND.deepBlueDark}`, borderLeft: `4px solid ${BRAND.orange}` }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.lightBlueBorder, textTransform: 'uppercase' }}>
             Signed Portfolio Value
           </div>
           <div style={{ fontSize: 23, fontWeight: 700, color: BRAND.white, marginTop: 6, fontFamily: BRAND.fontHeading }}>
-            {formatEtb(kpis.totalContractValue)}
+            <AnimatedNumber value={kpis.totalContractValue} format={formatEtb} />
           </div>
           <div style={{ fontSize: 11, color: BRAND.lightBlueTint, marginTop: 4 }}>
             Verified post-win contracts across 4 SBUs
@@ -992,7 +996,7 @@ export default function ProjectTracker({
             </span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="crm-stagger-grid" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {wonPendingDeals.slice(0, 6).map((deal) => (
               <div
                 key={`${deal._sourceTable}-${deal.id}`}
@@ -1047,7 +1051,7 @@ export default function ProjectTracker({
         </div>
       )}
 
-      {/* 4. FILTER BAR */}
+      {/* 4. FILTER BAR WITH LIQUID CLIP-PATH PILL */}
       <div
         style={{
           background: BRAND.white,
@@ -1061,7 +1065,32 @@ export default function ProjectTracker({
           gap: 12,
         }}
       >
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        <div
+          ref={filterTabMotion.containerRef}
+          style={{
+            position: 'relative',
+            display: 'flex',
+            gap: 6,
+            flexWrap: 'wrap',
+            background: BRAND.canvas,
+            padding: 4,
+            borderRadius: 9,
+            border: `1px solid ${BRAND.border}`,
+          }}
+        >
+          <div
+            ref={filterTabMotion.indicatorRef}
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              opacity: 0,
+              background: BRAND.lightBlue,
+              pointerEvents: 'none',
+              zIndex: 0,
+              willChange: 'clip-path',
+            }}
+          />
           {[
             { id: 'ALL', label: `All Projects (${kpis.total})` },
             { id: 'PENDING_SMEAL', label: `SMEAL Approval Desk (${kpis.pendingSmeal})` },
@@ -1072,13 +1101,16 @@ export default function ProjectTracker({
             return (
               <button
                 key={tab.id}
+                ref={filterTabMotion.registerItem(tab.id)}
                 type="button"
                 onClick={() => setStatusTab(tab.id)}
                 style={{
+                  position: 'relative',
+                  zIndex: 1,
                   padding: '6px 12px',
                   borderRadius: 7,
-                  border: active ? `1px solid ${BRAND.lightBlue}` : `1px solid ${BRAND.border}`,
-                  background: active ? BRAND.lightBlue : BRAND.canvas,
+                  border: 'none',
+                  background: 'transparent',
                   color: active ? BRAND.white : BRAND.deepBlue,
                   fontSize: 11.5,
                   fontWeight: 700,
@@ -1145,7 +1177,7 @@ export default function ProjectTracker({
             </div>
           </div>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, textAlign: 'left' }}>
+          <table key={`${statusTab}-${sbuFilter}`} style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, textAlign: 'left' }}>
             <thead>
               <tr style={{ background: BRAND.deepBlue, color: BRAND.white, fontSize: 11, textTransform: 'uppercase' }}>
                 <th style={{ padding: '12px 14px' }}>Code &amp; Mandate</th>
@@ -1302,6 +1334,7 @@ export default function ProjectTracker({
       ==================================================================== */}
       {showLaunchModal && (
         <div
+          className="crm-modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -1315,6 +1348,7 @@ export default function ProjectTracker({
           }}
         >
           <div
+            className="crm-modal-card"
             style={{
               background: BRAND.white,
               borderRadius: 14,
@@ -1560,7 +1594,7 @@ export default function ProjectTracker({
                         setAgreementLink(e.target.value)
                         setLaunchDirty(true)
                       }}
-                      placeholder="https://drive.google.com/file/d/..."
+                      placeholder="[https://drive.google.com/file/d/](https://drive.google.com/file/d/)..."
                       style={{ width: '100%', padding: '9px 11px', borderRadius: 8, border: `1px solid ${BRAND.border}`, fontSize: 12.5, background: BRAND.white }}
                     />
                   </div>
@@ -1618,6 +1652,7 @@ export default function ProjectTracker({
       ==================================================================== */}
       {selectedProject && (
         <div
+          className="crm-modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -1631,6 +1666,7 @@ export default function ProjectTracker({
           }}
         >
           <div
+            className="crm-modal-card"
             style={{
               background: BRAND.white,
               borderRadius: 16,
@@ -1713,6 +1749,7 @@ export default function ProjectTracker({
               {hasSuperAdminAccess && showAdminEdit && (
                 <form
                   onSubmit={handleSaveSuperAdminProjectEdit}
+                  className="crm-page-enter"
                   style={{
                     background: BRAND.lightBlueTint,
                     border: `1.5px solid ${BRAND.lightBlue}`,
@@ -1880,7 +1917,6 @@ export default function ProjectTracker({
                   </span>
                 </div>
 
-                {/* Attached Agreement Links */}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
                   {selectedProject.agreement_file_url && (
                     <a
@@ -2325,6 +2361,7 @@ export default function ProjectTracker({
 
       {toastMsg && (
         <div
+          className="crm-toast-enter"
           style={{
             position: 'fixed',
             bottom: 24,

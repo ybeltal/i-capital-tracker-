@@ -1,13 +1,14 @@
 /**
  * THE i-CAPITAL AFRICA INSTITUTE — EXECUTIVE COMMAND CENTER (SummaryDashboard)
- * Strict 3-Color Brand Identity (#253E5E, #4A7DBC, #F78019) from brandTheme.js.
- * Features: Full Year / Q1-Q4 Fiscal Switching, Real-Time 4-SBU Quota Tracking,
- * Pipeline Stage Funnel, Governance Alert Routing, CSV Export & Board PDF Briefing.
+ * Strict 3-Color Brand Identity (#253E5E, #4A7DBC, #F78019) + Liquid Motion System.
+ * Features: Liquid Period Pill, Animated KPI Count-Ups, Staggered Blur-to-Sharp Cards,
+ * Growing 4-SBU Bars & Sweeping Stage Funnel.
  */
 
 import React, { useState, useEffect, useMemo } from 'react'
 import { supabase } from './supabase'
 import { BRAND } from './brandTheme'
+import { useLiquidIndicator, AnimatedNumber } from './motion'
 
 const DEFAULT_SBU_QUOTAS = {
   INST: 112595000,
@@ -107,11 +108,11 @@ function matchesFiscalPeriod(dateStr, periodId) {
   if (!dateStr) return true
   const d = new Date(dateStr)
   if (Number.isNaN(d.getTime())) return true
-  const m = d.getMonth() // 0 = Jan ... 11 = Dec
-  if (periodId === 'Q1') return m >= 6 && m <= 8   // Jul–Sep
-  if (periodId === 'Q2') return m >= 9 && m <= 11  // Oct–Dec
-  if (periodId === 'Q3') return m >= 0 && m <= 2   // Jan–Mar
-  if (periodId === 'Q4') return m >= 3 && m <= 5   // Apr–Jun
+  const m = d.getMonth()
+  if (periodId === 'Q1') return m >= 6 && m <= 8
+  if (periodId === 'Q2') return m >= 9 && m <= 11
+  if (periodId === 'Q3') return m >= 0 && m <= 2
+  if (periodId === 'Q4') return m >= 3 && m <= 5
   return true
 }
 
@@ -146,7 +147,6 @@ export default function SummaryDashboard({ onNavigateTab }) {
   const [refreshing, setRefreshing] = useState(false)
   const [period, setPeriod] = useState('FY')
 
-  // Raw datasets
   const [opportunities, setOpportunities] = useState([])
   const [proposals, setProposals] = useState([])
   const [projects, setProjects] = useState([])
@@ -155,12 +155,14 @@ export default function SummaryDashboard({ onNavigateTab }) {
   const [partners, setPartners] = useState([])
   const [followUps, setFollowUps] = useState([])
 
-  // Quotas & Modals
   const [sbuQuotas, setSbuQuotas] = useState(() => loadSavedQuotas())
   const [showQuotaModal, setShowQuotaModal] = useState(false)
   const [quotaDraft, setQuotaDraft] = useState(() => loadSavedQuotas())
   const [savingQuotas, setSavingQuotas] = useState(false)
   const [showBriefingModal, setShowBriefingModal] = useState(false)
+
+  // Liquid leading/trailing pill for Full Year / Q1–Q4 switcher
+  const periodMotion = useLiquidIndicator(period, [loading], { radius: 7 })
 
   useEffect(() => {
     fetchAllCommandData(false)
@@ -211,7 +213,6 @@ export default function SummaryDashboard({ onNavigateTab }) {
     setRefreshing(false)
   }
 
-  // Unified, deduplicated commercial pipeline
   const unifiedDeals = useMemo(() => {
     const cleanOpp = opportunities
       .filter((o) => !o.is_deleted)
@@ -326,7 +327,6 @@ export default function SummaryDashboard({ onNavigateTab }) {
     const remainingTarget = Math.max(periodTarget - wonValue, 1)
     const coverageRatio = activeValue / remainingTarget
 
-    // Governance & Delivery metrics
     const pendingSmeal = projects.filter((p) => p.smeal_approval_status !== 'Approved').length
     const activeProjects = projects.filter(
       (p) => p.delivery_stage !== '6. Closed & Certified'
@@ -602,7 +602,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
           </div>
         </div>
 
-        {/* Middle Row: 4 Primary Metrics + Fiscal Period Switcher */}
+        {/* Middle Row: 4 Animated Metrics + Liquid Fiscal Period Switcher */}
         <div
           style={{
             display: 'flex',
@@ -618,7 +618,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
                 PERIOD REVENUE TARGET
               </div>
               <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.white, marginTop: 3, fontFamily: BRAND.fontHeading }}>
-                {formatEtbShort(metrics.periodTarget)}
+                <AnimatedNumber value={metrics.periodTarget} format={formatEtbShort} />
               </div>
             </div>
 
@@ -628,10 +628,10 @@ export default function SummaryDashboard({ onNavigateTab }) {
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 3 }}>
                 <span style={{ fontSize: 24, fontWeight: 700, color: BRAND.orange, fontFamily: BRAND.fontHeading }}>
-                  {formatEtbShort(metrics.wonValue)}
+                  <AnimatedNumber value={metrics.wonValue} format={formatEtbShort} />
                 </span>
                 <span style={{ fontSize: 12, fontWeight: 700, color: BRAND.orangeBorder }}>
-                  ({metrics.realizedPct.toFixed(1)}%)
+                  (<AnimatedNumber value={metrics.realizedPct} format={(v) => `${v.toFixed(1)}%`} />)
                 </span>
               </div>
             </div>
@@ -642,10 +642,10 @@ export default function SummaryDashboard({ onNavigateTab }) {
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 3 }}>
                 <span style={{ fontSize: 24, fontWeight: 700, color: BRAND.lightBlueTint, fontFamily: BRAND.fontHeading }}>
-                  {formatEtbShort(metrics.weightedForecast)}
+                  <AnimatedNumber value={metrics.weightedForecast} format={formatEtbShort} />
                 </span>
                 <span style={{ fontSize: 12, fontWeight: 700, color: BRAND.lightBlueBorder }}>
-                  ({metrics.weightedPct.toFixed(1)}%)
+                  (<AnimatedNumber value={metrics.weightedPct} format={(v) => `${v.toFixed(1)}%`} />)
                 </span>
               </div>
             </div>
@@ -656,36 +656,54 @@ export default function SummaryDashboard({ onNavigateTab }) {
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 3 }}>
                 <span style={{ fontSize: 24, fontWeight: 700, color: BRAND.orange, fontFamily: BRAND.fontHeading }}>
-                  {metrics.coverageRatio.toFixed(2)}×
+                  <AnimatedNumber value={metrics.coverageRatio} format={(v) => `${v.toFixed(2)}×`} />
                 </span>
                 <span style={{ fontSize: 12, color: BRAND.lightBlueBorder }}>/ 3.0× Goal</span>
               </div>
             </div>
           </div>
 
-          {/* Fiscal Period Selector Pills */}
+          {/* Fiscal Period Selector with Liquid Clip-Path Pill */}
           <div
+            ref={periodMotion.containerRef}
             style={{
+              position: 'relative',
               display: 'flex',
               gap: 4,
               background: 'rgba(26, 45, 69, 0.65)',
-              border: `1px solid rgba(74, 125, 188, 0.4)`,
+              border: '1px solid rgba(74, 125, 188, 0.4)',
               padding: 4,
               borderRadius: 10,
             }}
           >
+            <div
+              ref={periodMotion.indicatorRef}
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                opacity: 0,
+                background: BRAND.lightBlue,
+                pointerEvents: 'none',
+                zIndex: 0,
+                willChange: 'clip-path',
+              }}
+            />
             {PERIOD_OPTIONS.map((opt) => {
               const active = period === opt.id
               return (
                 <button
                   key={opt.id}
+                  ref={periodMotion.registerItem(opt.id)}
                   type="button"
                   onClick={() => setPeriod(opt.id)}
                   style={{
+                    position: 'relative',
+                    zIndex: 1,
                     padding: '6px 12px',
                     borderRadius: 7,
                     border: 'none',
-                    background: active ? BRAND.lightBlue : 'transparent',
+                    background: 'transparent',
                     color: active ? BRAND.white : BRAND.lightBlueBorder,
                     fontSize: 11.5,
                     fontWeight: 700,
@@ -711,8 +729,9 @@ export default function SummaryDashboard({ onNavigateTab }) {
               position: 'relative',
             }}
           >
-            {/* Weighted Forecast Bar (Light Blue) */}
             <div
+              key={`forecast-${period}`}
+              className="crm-bar-grow-x"
               style={{
                 position: 'absolute',
                 left: 0,
@@ -721,11 +740,12 @@ export default function SummaryDashboard({ onNavigateTab }) {
                 width: `${forecastBarWidth}%`,
                 background: BRAND.lightBlue,
                 borderRadius: 999,
-                transition: 'width 0.35s ease',
+                transition: 'width 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
               }}
             />
-            {/* Signed Won Bar (Orange) */}
             <div
+              key={`won-${period}`}
+              className="crm-bar-grow-x"
               style={{
                 position: 'absolute',
                 left: 0,
@@ -734,7 +754,8 @@ export default function SummaryDashboard({ onNavigateTab }) {
                 width: `${wonBarWidth}%`,
                 background: BRAND.orange,
                 borderRadius: 999,
-                transition: 'width 0.35s ease',
+                animationDelay: '120ms',
+                transition: 'width 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
               }}
             />
           </div>
@@ -767,9 +788,10 @@ export default function SummaryDashboard({ onNavigateTab }) {
       </section>
 
       {/* ====================================================================
-          2. FIVE CORE EXECUTIVE KPI CARDS
+          2. FIVE CORE EXECUTIVE KPI CARDS (STAGGERED BLUR-TO-SHARP + COUNT-UP)
       ==================================================================== */}
       <section
+        className="crm-stagger-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
@@ -777,6 +799,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
         }}
       >
         <div
+          className="crm-hover-card"
           style={{
             background: BRAND.white,
             borderRadius: 12,
@@ -789,7 +812,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
             🏆 SIGNED REVENUE WON
           </div>
           <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
-            {formatEtbShort(metrics.wonValue)}
+            <AnimatedNumber value={metrics.wonValue} format={formatEtbShort} />
           </div>
           <div style={{ fontSize: 11.5, color: BRAND.orangeDark, fontWeight: 700, marginTop: 4 }}>
             {metrics.wonCount} contracted mandates
@@ -797,6 +820,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
         </div>
 
         <div
+          className="crm-hover-card"
           style={{
             background: BRAND.white,
             borderRadius: 12,
@@ -809,7 +833,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
             💼 ACTIVE BID PIPELINE
           </div>
           <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
-            {formatEtbShort(metrics.activeValue)}
+            <AnimatedNumber value={metrics.activeValue} format={formatEtbShort} />
           </div>
           <div style={{ fontSize: 11.5, color: BRAND.lightBlue, fontWeight: 700, marginTop: 4 }}>
             {metrics.activeCount} open bids • {metrics.activeLeadsCount} leads in intake
@@ -817,6 +841,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
         </div>
 
         <div
+          className="crm-hover-card"
           style={{
             background: BRAND.white,
             borderRadius: 12,
@@ -829,7 +854,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
             🎯 TRUE DECISION WIN RATE
           </div>
           <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
-            {metrics.trueWinRate}%
+            <AnimatedNumber value={metrics.trueWinRate} format={(v) => `${Math.round(v)}%`} />
           </div>
           <div style={{ fontSize: 11.5, color: BRAND.textMuted, fontWeight: 600, marginTop: 4 }}>
             {metrics.wonCount} Won vs {metrics.lostCount} Lost ({metrics.cancelledCount} Cancelled)
@@ -837,6 +862,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
         </div>
 
         <div
+          className="crm-hover-card"
           style={{
             background: BRAND.white,
             borderRadius: 12,
@@ -849,7 +875,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
             🚀 SIGNED PROJECTS DELIVERY
           </div>
           <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
-            {metrics.totalProjects} Projects
+            <AnimatedNumber value={metrics.totalProjects} format={(v) => `${Math.round(v)} Projects`} />
           </div>
           <div style={{ fontSize: 11.5, color: BRAND.lightBlue, fontWeight: 700, marginTop: 4 }}>
             {metrics.activeProjects} Active • {formatEtbShort(metrics.signedProjectsValue)}
@@ -857,6 +883,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
         </div>
 
         <div
+          className="crm-hover-card"
           style={{
             background: BRAND.white,
             borderRadius: 12,
@@ -869,7 +896,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
             🏢 TARGET ACCOUNT COVERAGE
           </div>
           <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
-            {metrics.clientsCount} Accounts
+            <AnimatedNumber value={metrics.clientsCount} format={(v) => `${Math.round(v)} Accounts`} />
           </div>
           <div style={{ fontSize: 11.5, color: BRAND.textMuted, fontWeight: 600, marginTop: 4 }}>
             {metrics.partnersCount} JV Partners • {metrics.pendingFollowUps} Follow-ups
@@ -881,6 +908,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
           3. FOUR CLICKABLE GOVERNANCE & ACTION ALERT CARDS
       ==================================================================== */}
       <section
+        className="crm-stagger-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
@@ -920,6 +948,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
           <button
             key={card.title}
             type="button"
+            className="crm-hover-card"
             onClick={() => onNavigateTab?.(card.tab)}
             style={{
               textAlign: 'left',
@@ -954,7 +983,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
                 flexShrink: 0,
               }}
             >
-              {card.count}
+              <AnimatedNumber value={card.count} format={(v) => String(Math.round(v))} />
             </div>
           </button>
         ))}
@@ -970,8 +999,9 @@ export default function SummaryDashboard({ onNavigateTab }) {
           gap: 16,
         }}
       >
-        {/* Left: Commercial Pipeline Stage Funnel */}
+        {/* Left: Commercial Pipeline Stage Funnel (Left-to-Right Clip-Path Sweep) */}
         <div
+          className="crm-hover-card"
           style={{
             background: BRAND.white,
             borderRadius: 14,
@@ -1011,8 +1041,8 @@ export default function SummaryDashboard({ onNavigateTab }) {
             </button>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
-            {metrics.funnelStages.map((stage) => {
+          <div key={`funnel-${period}`} style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
+            {metrics.funnelStages.map((stage, idx) => {
               const pct = Math.max(
                 stage.value > 0 ? 4 : 0,
                 Math.min(100, (stage.value / metrics.maxFunnelVal) * 100)
@@ -1054,12 +1084,14 @@ export default function SummaryDashboard({ onNavigateTab }) {
                     }}
                   >
                     <div
+                      className="crm-bar-grow-x"
                       style={{
                         height: '100%',
                         width: `${pct}%`,
                         background: isWonStage ? BRAND.orange : BRAND.lightBlue,
                         borderRadius: 999,
-                        transition: 'width 0.35s ease',
+                        animationDelay: `${idx * 75}ms`,
+                        transition: 'width 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
                       }}
                     />
                   </div>
@@ -1069,8 +1101,9 @@ export default function SummaryDashboard({ onNavigateTab }) {
           </div>
         </div>
 
-        {/* Right: 4-SBU Target Quota vs. Commercial Pipeline */}
+        {/* Right: 4-SBU Target Quota vs. Commercial Pipeline (Wave-Staggered Vertical Bars) */}
         <div
+          className="crm-hover-card"
           style={{
             background: BRAND.white,
             borderRadius: 14,
@@ -1110,6 +1143,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
 
           {/* 3-Color Grouped Vertical Bar Chart */}
           <div
+            key={`sbu-bars-${period}`}
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(4, 1fr)',
@@ -1122,10 +1156,11 @@ export default function SummaryDashboard({ onNavigateTab }) {
               borderRadius: '10px 10px 0 0',
             }}
           >
-            {metrics.sbuRows.map((row) => {
+            {metrics.sbuRows.map((row, idx) => {
               const quotaH = Math.max(8, Math.round((row.quota / metrics.maxSbuVal) * 145))
               const pipeH = row.pipeline > 0 ? Math.max(8, Math.round((row.pipeline / metrics.maxSbuVal) * 145)) : 4
               const wonH = row.won > 0 ? Math.max(8, Math.round((row.won / metrics.maxSbuVal) * 145)) : 4
+              const baseDelay = idx * 80
 
               return (
                 <div
@@ -1149,30 +1184,36 @@ export default function SummaryDashboard({ onNavigateTab }) {
                     }}
                   >
                     <div
+                      className="crm-bar-grow-y"
                       title={`${row.code} Quota: ${formatEtbShort(row.quota)}`}
                       style={{
                         width: 18,
                         height: quotaH,
                         background: BRAND.deepBlue,
                         borderRadius: '5px 5px 0 0',
+                        animationDelay: `${baseDelay}ms`,
                       }}
                     />
                     <div
+                      className="crm-bar-grow-y"
                       title={`${row.code} Active Pipeline: ${formatEtbShort(row.pipeline)}`}
                       style={{
                         width: 18,
                         height: pipeH,
                         background: BRAND.lightBlue,
                         borderRadius: '5px 5px 0 0',
+                        animationDelay: `${baseDelay + 60}ms`,
                       }}
                     />
                     <div
+                      className="crm-bar-grow-y"
                       title={`${row.code} Signed Won: ${formatEtbShort(row.won)}`}
                       style={{
                         width: 18,
                         height: wonH,
                         background: BRAND.orange,
                         borderRadius: '5px 5px 0 0',
+                        animationDelay: `${baseDelay + 120}ms`,
                       }}
                     />
                   </div>
@@ -1227,6 +1268,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
       ==================================================================== */}
       {showQuotaModal && (
         <div
+          className="crm-modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -1239,6 +1281,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
           }}
         >
           <div
+            className="crm-modal-card"
             style={{
               background: BRAND.white,
               borderRadius: 14,
@@ -1353,6 +1396,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
       ==================================================================== */}
       {showBriefingModal && (
         <div
+          className="crm-modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -1388,6 +1432,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
 
           <div
             id="printable-board-briefing"
+            className="crm-modal-card"
             style={{
               background: BRAND.white,
               borderRadius: 14,
