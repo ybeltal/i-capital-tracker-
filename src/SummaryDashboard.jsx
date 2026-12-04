@@ -1,1365 +1,1283 @@
-import React, { useState, useEffect } from 'react'
+/**
+ * THE i-CAPITAL AFRICA INSTITUTE — EXECUTIVE COMMAND CENTER (SummaryDashboard)
+ * Strict 3-Color Brand Identity (#253E5E, #4A7DBC, #F78019) + Liquid Motion System.
+ * Features: Liquid Period Pill, Animated KPI Count-Ups, Staggered Blur-to-Sharp Cards,
+ * Growing 4-SBU Bars & Sweeping Stage Funnel.
+ */
+
+import React, { useState, useEffect, useMemo } from 'react'
 import { supabase } from './supabase'
-import './index.css'
-import { BRAND, ROLE_CONFIGS } from './brandTheme'
-import { useLiquidIndicator } from './motion'
+import { BRAND } from './brandTheme'
+import { useLiquidIndicator, AnimatedNumber } from './motion'
 
-// Core Governance & Dashboards
-import SummaryDashboard from './SummaryDashboard'
-import RoleManagerModal from './RoleManagerModal'
-import UserGuideModal from './UserManualModal'
-import SpotlightTour from './SpotlightTour'
-import CrmAssistantChat from './CrmAssistantChat'
-import NotificationBell from './NotificationBell'
-import WinRateVelocityPanel from './components/WinRateVelocityPanel.jsx'
+const DEFAULT_SBU_QUOTAS = {
+  INST: 112595000,
+  IIP: 62000000,
+  DAS: 52000000,
+  CBS: 30000000,
+}
 
-// Real Feature Components
-import ProposalList from './ProposalList'
-import ProposalForm from './ProposalForm'
-import ProposalEditor from './ProposalEditor'
-import ProjectTracker from './ProjectTracker'
-import PartnerTracker from './PartnerTracker'
-import LeadList from './LeadList'
-import LeadForm from './LeadForm'
-import LeadEditor from './LeadEditor'
-import DigitalMarketingLeads from './DigitalMarketingLeads'
-import ClientDirectory from './ClientDirectory'
-import ClientForm from './ClientForm'
-import FollowUpQueue from './FollowUpQueue'
-import AiTenderParser from './AiTenderParser'
-
-const TABS = [
-  { id: 'dashboard', label: 'Executive Dashboard', icon: '📊' },
-  { id: 'proposals', label: 'Deals & Proposals', icon: '📑' },
-  { id: 'projects', label: 'Project Delivery', icon: '🚀' },
-  { id: 'leads', label: 'Lead Intake', icon: '🎯' },
-  { id: 'marketing', label: 'Digital Marketing Leads', icon: '📣' },
-  { id: 'clients', label: 'Client Directory', icon: '🏢' },
-  { id: 'partners', label: 'Partners & Consortiums', icon: '🤝' },
-  { id: 'queue', label: 'Follow-up Queue', icon: '⏰' },
+const SBU_META = [
+  { code: 'INST', name: 'The i-Capital Institute' },
+  { code: 'IIP', name: 'Investment Partners' },
+  { code: 'DAS', name: 'Digital & AI Solutions' },
+  { code: 'CBS', name: 'Cross Border Solutions' },
 ]
 
-const SBU_QUICK_FILTERS = [
-  { id: 'ALL', label: 'All' },
-  { id: 'INST', label: 'INST' },
-  { id: 'IIP', label: 'IIP' },
-  { id: 'DAS', label: 'DAS' },
-  { id: 'CBS', label: 'CBS' },
+const PERIOD_OPTIONS = [
+  { id: 'FY', label: 'Full Year', subtitle: 'Full Year (Jul 1 – Jun 30)', factor: 1 },
+  { id: 'Q1', label: 'Q1', subtitle: 'Q1 (Jul – Sep)', factor: 0.25 },
+  { id: 'Q2', label: 'Q2', subtitle: 'Q2 (Oct – Dec)', factor: 0.25 },
+  { id: 'Q3', label: 'Q3', subtitle: 'Q3 (Jan – Mar)', factor: 0.25 },
+  { id: 'Q4', label: 'Q4', subtitle: 'Q4 (Apr – Jun)', factor: 0.25 },
 ]
 
-export default function App() {
-  const [session, setSession] = useState(null)
-  const [profile, setProfile] = useState(null)
-  const [authLoading, setAuthLoading] = useState(true)
+const STAGE_BUCKETS = [
+  { key: 's1', label: '1. TOR / Go/No-Go', defaultProb: 20 },
+  { key: 's2', label: '2. Proposal Drafting', defaultProb: 40 },
+  { key: 's3', label: '3. Submitted / Review', defaultProb: 60 },
+  { key: 's4', label: '4. Shortlisted / Negotiation', defaultProb: 80 },
+  { key: 's5', label: '5. Signed Win', defaultProb: 100 },
+]
 
-  const [activeTab, setActiveTab] = useState('dashboard')
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [selectedSbu, setSelectedSbu] = useState('ALL')
-  const [previewRole, setPreviewRole] = useState('')
-  const [refreshVersion, setRefreshVersion] = useState(0)
-  const [globalToast, setGlobalToast] = useState('')
+const QUOTA_STORAGE_KEY = 'icapital_sbu_quotas_v1'
 
-  const [notifCounts, setNotifCounts] = useState({ total: 0, smealReview: 0 })
-  const [focusProjectId, setFocusProjectId] = useState(null)
+function normalizeSbuCode(raw) {
+  const s = String(raw || '').toLowerCase()
+  if (s.includes('iip') || s.includes('invest')) return 'IIP'
+  if (s.includes('das') || s.includes('digital') || s.includes('ai')) return 'DAS'
+  if (s.includes('cbs') || s.includes('cross')) return 'CBS'
+  return 'INST'
+}
 
-  const [showRoleManager, setShowRoleManager] = useState(false)
-  const [showUserGuide, setShowUserGuide] = useState(false)
-  const [showTour, setShowTour] = useState(false)
-  const [showNewProposalModal, setShowNewProposalModal] = useState(false)
-  const [showNewLeadModal, setShowNewLeadModal] = useState(false)
-  const [showNewClientModal, setShowNewClientModal] = useState(false)
-  const [showAiParserModal, setShowAiParserModal] = useState(false)
+function getNumericValue(row) {
+  const raw =
+    row?.contract_value ??
+    row?.deal_value ??
+    row?.estimated_value ??
+    row?.value ??
+    row?.amount ??
+    0
+  const num = parseFloat(String(raw).replace(/[^0-9.-]/g, ''))
+  return Number.isFinite(num) ? num : 0
+}
 
-  const [selectedProposal, setSelectedProposal] = useState(null)
-  const [selectedLead, setSelectedLead] = useState(null)
+function formatEtbShort(amount) {
+  const num = Number(amount) || 0
+  if (num >= 1_000_000) return `ETB ${(num / 1_000_000).toFixed(2)}M`
+  if (num >= 1_000) return `ETB ${(num / 1_000).toFixed(0)}K`
+  return `ETB ${num.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+}
 
-  const [emailInput, setEmailInput] = useState('')
-  const [passwordInput, setPasswordInput] = useState('')
-  const [loginError, setLoginError] = useState('')
-  const [submittingLogin, setSubmittingLogin] = useState(false)
+function formatEtbFull(amount) {
+  const num = Number(amount) || 0
+  return `ETB ${num.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+}
 
-  const sidebarMotion = useLiquidIndicator(activeTab, [sidebarCollapsed, Boolean(session)], {
-    radius: 8,
-  })
-
-  const triggerRefresh = () => setRefreshVersion((v) => v + 1)
-
-  const showToast = (msg) => {
-    setGlobalToast(msg)
-    setTimeout(() => setGlobalToast(''), 4500)
+function getDealCategory(deal) {
+  const combined = `${deal.stage || ''} ${deal.status || ''}`.toLowerCase()
+  if (combined.includes('cancel') || combined.includes('withdraw') || combined.includes('no-go')) {
+    return 'cancelled'
   }
+  if (combined.includes('lost') || combined.includes('reject') || combined.includes('unsuccessful')) {
+    return 'lost'
+  }
+  if (combined.includes('won') || combined.includes('signed') || combined.includes('awarded')) {
+    return 'won'
+  }
+  return 'active'
+}
+
+function mapStageBucket(deal, category) {
+  if (category === 'won') return 's5'
+  const s = `${deal.stage || ''} ${deal.status || ''}`.toLowerCase()
+  if (s.includes('shortlist') || s.includes('negotiat') || s.includes('final') || s.includes('4.')) {
+    return 's4'
+  }
+  if (s.includes('submit') || s.includes('review') || s.includes('evaluat') || s.includes('3.')) {
+    return 's3'
+  }
+  if (s.includes('draft') || s.includes('prep') || s.includes('technical') || s.includes('2.')) {
+    return 's2'
+  }
+  return 's1'
+}
+
+function matchesFiscalPeriod(dateStr, periodId) {
+  if (periodId === 'FY') return true
+  if (!dateStr) return true
+  const d = new Date(dateStr)
+  if (Number.isNaN(d.getTime())) return true
+  const m = d.getMonth()
+  if (periodId === 'Q1') return m >= 6 && m <= 8
+  if (periodId === 'Q2') return m >= 9 && m <= 11
+  if (periodId === 'Q3') return m >= 0 && m <= 2
+  if (periodId === 'Q4') return m >= 3 && m <= 5
+  return true
+}
+
+function daysUntil(dateStr) {
+  if (!dateStr) return null
+  const target = new Date(dateStr)
+  if (Number.isNaN(target.getTime())) return null
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  target.setHours(0, 0, 0, 0)
+  return Math.ceil((target - today) / (1000 * 60 * 60 * 24))
+}
+
+function loadSavedQuotas() {
+  try {
+    const raw = localStorage.getItem(QUOTA_STORAGE_KEY)
+    if (!raw) return DEFAULT_SBU_QUOTAS
+    const parsed = JSON.parse(raw)
+    return {
+      INST: Number(parsed.INST) || DEFAULT_SBU_QUOTAS.INST,
+      IIP: Number(parsed.IIP) || DEFAULT_SBU_QUOTAS.IIP,
+      DAS: Number(parsed.DAS) || DEFAULT_SBU_QUOTAS.DAS,
+      CBS: Number(parsed.CBS) || DEFAULT_SBU_QUOTAS.CBS,
+    }
+  } catch {
+    return DEFAULT_SBU_QUOTAS
+  }
+}
+
+export default function SummaryDashboard({ onNavigateTab }) {
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [period, setPeriod] = useState('FY')
+
+  const [opportunities, setOpportunities] = useState([])
+  const [proposals, setProposals] = useState([])
+  const [projects, setProjects] = useState([])
+  const [leads, setLeads] = useState([])
+  const [clients, setClients] = useState([])
+  const [partners, setPartners] = useState([])
+  const [followUps, setFollowUps] = useState([])
+
+  const [sbuQuotas, setSbuQuotas] = useState(() => loadSavedQuotas())
+  const [showQuotaModal, setShowQuotaModal] = useState(false)
+  const [quotaDraft, setQuotaDraft] = useState(() => loadSavedQuotas())
+  const [savingQuotas, setSavingQuotas] = useState(false)
+  const [showBriefingModal, setShowBriefingModal] = useState(false)
+
+  // Liquid leading/trailing pill for Full Year / Q1–Q4 switcher
+  const periodMotion = useLiquidIndicator(period, [loading], { radius: 7 })
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session)
-      if (session?.user) {
-        fetchUserProfile(session.user)
-      } else {
-        setAuthLoading(false)
-      }
-    })
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      setSession(session)
-      if (event === 'SIGNED_IN') {
-        setActiveTab('dashboard')
-      }
-      if (session?.user) {
-        fetchUserProfile(session.user)
-      } else {
-        setProfile(null)
-        setAuthLoading(false)
-      }
-    })
-
-    return () => subscription.unsubscribe()
+    fetchAllCommandData(false)
   }, [])
 
-  async function fetchUserProfile(user) {
-    try {
-      const email = user.email?.toLowerCase() || ''
-      const isSuperAdmin =
-        email === 'ybeltalsemagn8899@gmail.com' ||
-        email === 'ybeltal@icapitalafrica.org'
+  async function fetchAllCommandData(isManual = false) {
+    if (isManual) setRefreshing(true)
+    else setLoading(true)
 
-      const { data, error } = await supabase
-        .from('user_profiles')
-        .select('*')
-        .eq('id', user.id)
-        .single()
+    const results = await Promise.allSettled([
+      supabase.from('opportunities').select('*'),
+      supabase.from('proposals').select('*'),
+      supabase.from('projects').select('*'),
+      supabase.from('leads').select('*'),
+      supabase.from('clients').select('*'),
+      supabase.from('partners').select('*'),
+      supabase.from('follow_up_logs').select('*'),
+      supabase.from('sbu_targets').select('*'),
+    ])
 
-      if (error && !data) {
-        setProfile({
-          id: user.id,
-          email: user.email,
-          full_name: isSuperAdmin ? 'Ybeltal Semagn' : user.email.split('@')[0],
-          role: isSuperAdmin ? 'admin' : 'read_only',
-          assigned_sbu: 'All',
-          is_active: true,
-        })
-      } else if (data) {
-        setProfile({
-          ...data,
-          role: isSuperAdmin ? 'admin' : data.role || 'read_only',
-          assigned_sbu: isSuperAdmin ? 'All' : data.assigned_sbu || 'All',
-        })
-      }
-    } catch (err) {
-      console.error('Profile fetch failed:', err)
-    } finally {
-      setAuthLoading(false)
+    const getRows = (idx) => {
+      const r = results[idx]
+      if (r.status === 'fulfilled' && Array.isArray(r.value?.data)) return r.value.data
+      return []
     }
+
+    setOpportunities(getRows(0))
+    setProposals(getRows(1))
+    setProjects(getRows(2))
+    setLeads(getRows(3))
+    setClients(getRows(4))
+    setPartners(getRows(5))
+    setFollowUps(getRows(6))
+
+    const targetRows = getRows(7)
+    if (targetRows.length > 0) {
+      const nextQuotas = { ...loadSavedQuotas() }
+      targetRows.forEach((row) => {
+        const code = normalizeSbuCode(row.sbu || row.sbu_code || row.unit)
+        const val = Number(row.annual_target || row.target_amount || row.quota || 0)
+        if (val > 0) nextQuotas[code] = val
+      })
+      setSbuQuotas(nextQuotas)
+      setQuotaDraft(nextQuotas)
+    }
+
+    setLoading(false)
+    setRefreshing(false)
   }
 
-  async function handleEmailLogin(e) {
+  const unifiedDeals = useMemo(() => {
+    const cleanOpp = opportunities
+      .filter((o) => !o.is_deleted)
+      .map((o) => ({ ...o, _src: 'opportunities' }))
+    const cleanProp = proposals
+      .filter((p) => !p.is_deleted)
+      .map((p) => ({ ...p, _src: 'proposals' }))
+
+    const seen = new Set()
+    const merged = []
+
+    for (const item of [...cleanProp, ...cleanOpp]) {
+      const client = (
+        item.client_organization ||
+        item.organization ||
+        item.client_name ||
+        item.client ||
+        ''
+      )
+        .toLowerCase()
+        .trim()
+      const title = (item.opportunity_title || item.title || '').toLowerCase().trim()
+      const key = `${client}::${title}`
+      if (key !== '::' && seen.has(key)) continue
+      if (key !== '::') seen.add(key)
+      merged.push(item)
+    }
+    return merged
+  }, [opportunities, proposals])
+
+  const periodMeta = useMemo(
+    () => PERIOD_OPTIONS.find((p) => p.id === period) || PERIOD_OPTIONS[0],
+    [period]
+  )
+
+  const metrics = useMemo(() => {
+    const scopedDeals = unifiedDeals.filter((d) =>
+      matchesFiscalPeriod(
+        d.submission_deadline || d.deadline || d.created_at || d.updated_at,
+        period
+      )
+    )
+
+    const annualBaseline = Object.values(sbuQuotas).reduce((s, v) => s + (Number(v) || 0), 0)
+    const periodTarget = annualBaseline * periodMeta.factor
+
+    let wonValue = 0
+    let wonCount = 0
+    let activeValue = 0
+    let activeCount = 0
+    let lostCount = 0
+    let cancelledCount = 0
+    let weightedForecast = 0
+    let urgentDeadlines = 0
+
+    const funnelMap = STAGE_BUCKETS.reduce((acc, st) => {
+      acc[st.key] = { ...st, count: 0, value: 0 }
+      return acc
+    }, {})
+
+    const sbuMap = SBU_META.reduce((acc, s) => {
+      acc[s.code] = {
+        ...s,
+        quota: (Number(sbuQuotas[s.code]) || 0) * periodMeta.factor,
+        won: 0,
+        pipeline: 0,
+        deals: 0,
+      }
+      return acc
+    }, {})
+
+    for (const deal of scopedDeals) {
+      const val = getNumericValue(deal)
+      const cat = getDealCategory(deal)
+      const sbuCode = normalizeSbuCode(deal.sbu)
+      const bucketKey = mapStageBucket(deal, cat)
+      const defaultProb = funnelMap[bucketKey]?.defaultProb || 30
+      const prob = Number(deal.probability) > 0 ? Number(deal.probability) : defaultProb
+
+      if (cat === 'won') {
+        wonValue += val
+        wonCount += 1
+        weightedForecast += val
+        funnelMap.s5.count += 1
+        funnelMap.s5.value += val
+        sbuMap[sbuCode].won += val
+        sbuMap[sbuCode].deals += 1
+      } else if (cat === 'lost') {
+        lostCount += 1
+      } else if (cat === 'cancelled') {
+        cancelledCount += 1
+      } else {
+        activeValue += val
+        activeCount += 1
+        weightedForecast += val * (Math.min(prob, 100) / 100)
+        funnelMap[bucketKey].count += 1
+        funnelMap[bucketKey].value += val
+        sbuMap[sbuCode].pipeline += val
+        sbuMap[sbuCode].deals += 1
+
+        const dlDays = daysUntil(deal.submission_deadline || deal.deadline)
+        if (dlDays !== null && dlDays <= 7) {
+          urgentDeadlines += 1
+        }
+      }
+    }
+
+    const totalDecided = wonCount + lostCount
+    const trueWinRate = totalDecided > 0 ? Math.round((wonCount / totalDecided) * 100) : 0
+    const realizedPct = periodTarget > 0 ? (wonValue / periodTarget) * 100 : 0
+    const weightedPct = periodTarget > 0 ? (weightedForecast / periodTarget) * 100 : 0
+    const remainingTarget = Math.max(periodTarget - wonValue, 1)
+    const coverageRatio = activeValue / remainingTarget
+
+    const pendingSmeal = projects.filter((p) => p.smeal_approval_status !== 'Approved').length
+    const activeProjects = projects.filter(
+      (p) => p.delivery_stage !== '6. Closed & Certified'
+    ).length
+    const signedProjectsValue = projects.reduce((s, p) => s + getNumericValue(p), 0)
+
+    const linkedOppIds = new Set(
+      projects.map((p) => String(p.source_opportunity_id || '')).filter(Boolean)
+    )
+    const linkedPropIds = new Set(
+      projects.map((p) => String(p.source_proposal_id || '')).filter(Boolean)
+    )
+    const wonAwaitingHandoff = unifiedDeals.filter((d) => {
+      if (getDealCategory(d) !== 'won') return false
+      if (d._src === 'opportunities' && linkedOppIds.has(String(d.id))) return false
+      if (d._src === 'proposals' && linkedPropIds.has(String(d.id))) return false
+      return true
+    }).length
+
+    const partnerMouAlerts = partners.filter((p) => {
+      const dLeft = daysUntil(p.mou_expiry_date || p.expiry_date || p.mou_end_date)
+      return dLeft !== null && dLeft <= 30
+    }).length
+
+    const pendingFollowUps = followUps.filter(
+      (f) => String(f.status || 'Pending').toLowerCase() !== 'completed'
+    ).length
+
+    const activeLeadsCount = leads.filter((l) => !l.is_deleted).length
+
+    const funnelStages = Object.values(funnelMap)
+    const maxFunnelVal = Math.max(...funnelStages.map((f) => f.value), 1)
+    const sbuRows = Object.values(sbuMap)
+    const maxSbuVal = Math.max(
+      ...sbuRows.flatMap((r) => [r.quota, r.pipeline + r.won]),
+      1_000_000
+    )
+
+    return {
+      annualBaseline,
+      periodTarget,
+      wonValue,
+      wonCount,
+      activeValue,
+      activeCount,
+      lostCount,
+      cancelledCount,
+      weightedForecast,
+      realizedPct,
+      weightedPct,
+      coverageRatio,
+      trueWinRate,
+      pendingSmeal,
+      wonAwaitingHandoff,
+      urgentDeadlines,
+      partnerMouAlerts,
+      activeProjects,
+      totalProjects: projects.length,
+      signedProjectsValue,
+      clientsCount: clients.length,
+      partnersCount: partners.length,
+      pendingFollowUps,
+      activeLeadsCount,
+      funnelStages,
+      maxFunnelVal,
+      sbuRows,
+      maxSbuVal,
+    }
+  }, [unifiedDeals, projects, leads, clients, partners, followUps, sbuQuotas, period, periodMeta])
+
+  async function handleSaveQuotas(e) {
     e.preventDefault()
-    setLoginError('')
-    setSubmittingLogin(true)
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: emailInput.trim(),
-        password: passwordInput,
-      })
-      if (error) throw error
-      if (data?.session) {
-        setSession(data.session)
-        setActiveTab('dashboard')
-      }
-    } catch (err) {
-      setLoginError(err.message || 'Invalid credentials. Please verify your email and password.')
-    } finally {
-      setSubmittingLogin(false)
+    setSavingQuotas(true)
+    const cleaned = {
+      INST: Number(quotaDraft.INST) || 0,
+      IIP: Number(quotaDraft.IIP) || 0,
+      DAS: Number(quotaDraft.DAS) || 0,
+      CBS: Number(quotaDraft.CBS) || 0,
     }
-  }
-
-  async function handleGoogleLogin() {
-    setLoginError('')
+    setSbuQuotas(cleaned)
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: window.location.origin },
-      })
-      if (error) throw error
-    } catch (err) {
-      setLoginError(err.message || 'Could not initiate Google authentication.')
+      localStorage.setItem(QUOTA_STORAGE_KEY, JSON.stringify(cleaned))
+    } catch {
+      // Ignore storage quota issues
     }
+    setSavingQuotas(false)
+    setShowQuotaModal(false)
   }
 
-  async function handleSignOut() {
-    await supabase.auth.signOut()
-    setSession(null)
-    setProfile(null)
-    setPreviewRole('')
-    setSelectedSbu('ALL')
-    setActiveTab('dashboard')
+  function handleExportCsv() {
+    const headers = ['SBU', 'Client', 'Mandate Title', 'Stage', 'Status', 'Value (ETB)', 'Deadline']
+    const rows = unifiedDeals.map((d) => [
+      normalizeSbuCode(d.sbu),
+      `"${String(d.client_organization || d.organization || d.client_name || d.client || '').replace(/"/g, '""')}"`,
+      `"${String(d.opportunity_title || d.title || '').replace(/"/g, '""')}"`,
+      `"${String(d.stage || '').replace(/"/g, '""')}"`,
+      `"${String(d.status || '').replace(/"/g, '""')}"`,
+      getNumericValue(d),
+      d.submission_deadline || d.deadline || '',
+    ])
+
+    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `iCapital_Executive_Pipeline_${period}_${new Date().toISOString().split('T')[0]}.csv`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
   }
 
-  const effectiveRole = previewRole || profile?.role || 'read_only'
-  const activeRoleConfig = ROLE_CONFIGS[effectiveRole] || ROLE_CONFIGS.read_only
-  const isActualAdmin =
-    profile?.role === 'admin' ||
-    profile?.email === 'ybeltalsemagn8899@gmail.com' ||
-    profile?.email === 'ybeltal@icapitalafrica.org'
-  const isEffectiveSuperAdmin = effectiveRole === 'admin'
-  const activeTabMeta = TABS.find((t) => t.id === activeTab) || TABS[0]
+  const wonBarWidth = Math.min(metrics.realizedPct, 100)
+  const forecastBarWidth = Math.min(metrics.weightedPct, 100)
 
-  if (authLoading) {
+  if (loading) {
     return (
       <div
         style={{
-          minHeight: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: BRAND.deepBlue,
-          color: BRAND.lightBlueTint,
-          fontFamily: BRAND.fontBody,
+          background: BRAND.white,
+          borderRadius: 14,
+          padding: 40,
+          border: `1px solid ${BRAND.border}`,
+          textAlign: 'center',
+          color: BRAND.textMuted,
+          fontSize: 13,
         }}
       >
-        <div style={{ fontSize: 32, marginBottom: 12, color: BRAND.orange }}>⚡</div>
-        <div style={{ fontSize: 18, fontWeight: 700, color: BRAND.white, fontFamily: BRAND.fontHeading }}>
-          iCapGrid CRM • THE i-CAPITAL AFRICA INSTITUTE
-        </div>
-        <div style={{ fontSize: 12, marginTop: 4, color: BRAND.lightBlueBorder }}>
-          Authenticating institutional session…
-        </div>
+        Loading The i-Capital Africa Institute Executive Command Center…
       </div>
     )
   }
 
-  // Dual-Panel Horizontal Login Gateway (Preserved)
-  if (!session) {
-    return (
-      <div
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, marginBottom: 20 }}>
+      {/* ====================================================================
+          1. HERO EXECUTIVE COMMAND BANNER (DEEP BLUE #253E5E ANCHOR)
+      ==================================================================== */}
+      <section
         style={{
-          minHeight: '100vh',
+          background: `linear-gradient(135deg, ${BRAND.deepBlueDark} 0%, ${BRAND.deepBlue} 100%)`,
+          color: BRAND.white,
+          borderRadius: 16,
+          padding: '22px 26px',
+          borderTop: `4px solid ${BRAND.orange}`,
+          boxShadow: '0 14px 32px rgba(26, 45, 69, 0.22)',
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: BRAND.deepBlueDark,
-          backgroundImage: `radial-gradient(ellipse at 50% 20%, ${BRAND.deepBlue} 0%, ${BRAND.deepBlueDark} 100%)`,
-          padding: 16,
-          fontFamily: BRAND.fontBody,
+          flexDirection: 'column',
+          gap: 20,
         }}
       >
+        {/* Top Row: Title & Executive Action Controls */}
         <div
-          className="crm-modal-card"
           style={{
-            width: '100%',
-            maxWidth: 960,
-            background: BRAND.white,
-            borderRadius: 18,
-            overflow: 'hidden',
             display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
             flexWrap: 'wrap',
-            boxShadow: '0 25px 50px -12px rgba(26, 45, 69, 0.65)',
-            borderTop: `4px solid ${BRAND.orange}`,
+            gap: 14,
           }}
         >
-          {/* Left Column */}
-          <div
-            style={{
-              flex: '1 1 420px',
-              background: `linear-gradient(155deg, ${BRAND.deepBlue} 0%, ${BRAND.deepBlueDark} 100%)`,
-              color: BRAND.white,
-              padding: '42px 38px',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-            }}
-          >
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 26, flexWrap: 'wrap' }}>
-                <div
-                  style={{
-                    background: BRAND.white,
-                    padding: '6px 12px',
-                    borderRadius: 8,
-                    display: 'inline-flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                  }}
-                >
-                  <img
-                    src="/logo.png"
-                    alt="The i-Capital Africa Institute"
-                    onError={(e) => {
-                      e.target.style.display = 'none'
-                      e.target.parentNode.innerText = 'The i-Capital'
-                    }}
-                    style={{ height: 32, width: 64, objectFit: 'contain' }}
-                  />
-                  <span style={{ fontSize: 8.5, color: BRAND.deepBlue, fontWeight: 700, letterSpacing: '0.4px' }}>
-                    ... transforming people ...
-                  </span>
-                </div>
-                <span
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 800,
-                    letterSpacing: '0.5px',
-                    background: 'rgba(247, 128, 25, 0.16)',
-                    color: BRAND.orange,
-                    padding: '4px 10px',
-                    borderRadius: 12,
-                    border: `1px solid ${BRAND.orange}`,
-                  }}
-                >
-                  • iCapGrid GOVERNANCE GATEWAY
-                </span>
-              </div>
-
-              <h2 style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.25, margin: '0 0 10px 0', fontFamily: BRAND.fontHeading }}>
-                iCapGrid CRM — The i-Capital Africa Institute
-              </h2>
-              <p style={{ fontSize: 13, color: BRAND.lightBlueTint, lineHeight: 1.55, margin: '0 0 28px 0' }}>
-                Multi-SBU commercial pipeline tracking, post-win project delivery governance, and SMEAL reporting for The Firm (icapitalafrica.org).
-              </p>
-
-              <div className="crm-stagger-grid" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                  <div style={{ background: 'rgba(74, 125, 188, 0.25)', border: `1px solid ${BRAND.lightBlue}`, padding: 8, borderRadius: 8, fontSize: 16 }}>🏛️</div>
-                  <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: BRAND.white, fontFamily: BRAND.fontHeading }}>4 Strategic Business Units</div>
-                    <div style={{ fontSize: 11.5, color: BRAND.lightBlueBorder }}>INST • IIP • DAS • CBS</div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                  <div style={{ background: 'rgba(74, 125, 188, 0.25)', border: `1px solid ${BRAND.lightBlue}`, padding: 8, borderRadius: 8, fontSize: 16 }}>✨</div>
-                  <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: BRAND.white, fontFamily: BRAND.fontHeading }}>Gemini Multimodal Document Engine</div>
-                    <div style={{ fontSize: 11.5, color: BRAND.lightBlueBorder }}>Automated PDF/Word TOR &amp; RFP Extraction</div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                  <div style={{ background: 'rgba(247, 128, 25, 0.22)', border: `1px solid ${BRAND.orange}`, padding: 8, borderRadius: 8, fontSize: 16 }}>📈</div>
-                  <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: BRAND.white, fontFamily: BRAND.fontHeading }}>ETB 256.6M Target Realization</div>
-                    <div style={{ fontSize: 11.5, color: BRAND.lightBlueBorder }}>3× Pipeline Coverage, SMEAL Sign-Off &amp; Audit Governance</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 36, borderTop: '1px solid rgba(74, 125, 188, 0.35)', paddingTop: 18 }}>
-              <div
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: '50%',
-                  background: BRAND.orange,
-                  color: BRAND.white,
-                  fontWeight: 800,
-                  fontSize: 12,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontFamily: BRAND.fontHeading,
-                }}
-              >
-                YS
-              </div>
-              <div style={{ fontSize: 11, color: BRAND.lightBlueBorder }}>
-                <div style={{ color: BRAND.white, fontWeight: 700 }}>Developed by Ybeltal Semagn</div>
-                <div>The i-Capital Africa Institute • Addis Ababa, Ethiopia</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Form */}
-          <div
-            style={{
-              flex: '1 1 360px',
-              padding: '42px 38px',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'center',
-              backgroundColor: BRAND.white,
-            }}
-          >
-            <h3 style={{ margin: '0 0 4px 0', fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
-              Sign In
-            </h3>
-            <p style={{ margin: '0 0 20px 0', fontSize: 12, color: BRAND.textMuted }}>
-              Access your executive dashboard, proposals, signed projects, and SMEAL reports.
-            </p>
-
-            {loginError && (
-              <div
-                role="alert"
-                style={{
-                  background: BRAND.orangeTint,
-                  border: `1px solid ${BRAND.orange}`,
-                  color: BRAND.deepBlue,
-                  padding: '10px 12px',
-                  borderRadius: 6,
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  marginBottom: 16,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
-                <span style={{ color: BRAND.orange }}>⚠️</span>
-                <span>{loginError}</span>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={handleGoogleLogin}
-              style={{
-                width: '100%',
-                padding: '10px 14px',
-                borderRadius: 8,
-                border: `1px solid ${BRAND.lightBlueBorder}`,
-                background: BRAND.lightBlueTint,
-                color: BRAND.deepBlue,
-                fontWeight: 700,
-                fontSize: 12.5,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 10,
-                marginBottom: 16,
-              }}
-            >
-              <span style={{ fontWeight: 900, color: BRAND.lightBlue }}>G</span>
-              <span>Continue with Google / Gmail</span>
-            </button>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '6px 0 16px 0' }}>
-              <div style={{ flex: 1, height: 1, background: BRAND.border }} />
-              <span style={{ fontSize: 10, fontWeight: 800, color: BRAND.textMuted }}>OR SIGN IN WITH EMAIL</span>
-              <div style={{ flex: 1, height: 1, background: BRAND.border }} />
-            </div>
-
-            <form onSubmit={handleEmailLogin} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: BRAND.deepBlue, marginBottom: 4 }}>
-                  Corporate Email Address
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="firstname@icapitalafrica.org"
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: 6,
-                    border: `1px solid ${BRAND.border}`,
-                    fontSize: 13,
-                    color: BRAND.deepBlue,
-                  }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: BRAND.deepBlue, marginBottom: 4 }}>
-                  Password
-                </label>
-                <input
-                  type="password"
-                  required
-                  placeholder="••••••••"
-                  value={passwordInput}
-                  onChange={(e) => setPasswordInput(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: 6,
-                    border: `1px solid ${BRAND.border}`,
-                    fontSize: 13,
-                    color: BRAND.deepBlue,
-                  }}
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={submittingLogin}
-                style={{
-                  marginTop: 6,
-                  padding: '11px',
-                  borderRadius: 6,
-                  border: 'none',
-                  background: BRAND.deepBlue,
-                  color: BRAND.white,
-                  fontWeight: 700,
-                  fontSize: 13,
-                  cursor: submittingLogin ? 'not-allowed' : 'pointer',
-                  fontFamily: BRAND.fontHeading,
-                  letterSpacing: '0.3px',
-                }}
-              >
-                {submittingLogin ? 'Verifying Credentials…' : 'Sign In to Platform →'}
-              </button>
-            </form>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  // Authenticated Platform
-  return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        backgroundColor: BRAND.canvas,
-        fontFamily: BRAND.fontBody,
-        color: BRAND.deepBlue,
-      }}
-    >
-      {/* ========================================================= */}
-      {/* 1. VERTICAL LEFT SIDEBAR (BALANCED WITH SBU QUICK FILTER) */}
-      {/* ========================================================= */}
-      <aside
-        style={{
-          width: sidebarCollapsed ? 76 : 254,
-          flexShrink: 0,
-          background: `linear-gradient(180deg, ${BRAND.deepBlueDark} 0%, ${BRAND.deepBlue} 100%)`,
-          color: BRAND.white,
-          borderRight: `3px solid ${BRAND.orange}`,
-          position: 'sticky',
-          top: 0,
-          height: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          overflowY: 'auto',
-          transition: 'width 0.24s cubic-bezier(0.22, 1, 0.36, 1)',
-          zIndex: 50,
-        }}
-      >
-        <div>
-          {/* Top Brand Block */}
-          <div
-            style={{
-              padding: sidebarCollapsed ? '14px 10px' : '15px 16px 13px 16px',
-              borderBottom: '1px solid rgba(74, 125, 188, 0.28)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: sidebarCollapsed ? 'center' : 'space-between',
-              gap: 8,
-            }}
-          >
-            {!sidebarCollapsed && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                <div
-                  style={{
-                    background: BRAND.white,
-                    padding: '3px 7px',
-                    borderRadius: 5,
-                    display: 'flex',
-                    alignItems: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <img
-                    src="/logo.png"
-                    alt="The i-Capital Africa Institute"
-                    onError={(e) => {
-                      e.target.style.display = 'none'
-                      e.target.parentNode.innerText = 'i-C'
-                    }}
-                    style={{ height: 22, width: 44, objectFit: 'contain' }}
-                  />
-                </div>
-                <div style={{ minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontSize: 13.5,
-                      fontWeight: 700,
-                      letterSpacing: '0.5px',
-                      fontFamily: BRAND.fontHeading,
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    iCapGrid CRM
-                  </div>
-                  <div style={{ fontSize: 9.5, color: BRAND.lightBlueBorder }}>
-                    icapitalafrica.org
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setSidebarCollapsed((c) => !c)}
-              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              style={{
-                background: 'rgba(74, 125, 188, 0.24)',
-                border: `1px solid ${BRAND.lightBlue}`,
-                borderRadius: 6,
-                width: 30,
-                height: 30,
-                color: BRAND.white,
-                fontSize: 13,
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              {sidebarCollapsed ? '☰' : '«'}
-            </button>
-          </div>
-
-          {/* Role Badge Strip */}
-          {!sidebarCollapsed && (
-            <div style={{ padding: '10px 16px 4px 16px' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
               <span
                 style={{
-                  display: 'inline-block',
                   fontSize: 10,
                   fontWeight: 700,
-                  textTransform: 'uppercase',
-                  background: activeRoleConfig.badgeBg,
-                  color: activeRoleConfig.badgeText,
-                  border: activeRoleConfig.badgeBorder,
+                  letterSpacing: '0.7px',
+                  background: 'rgba(247, 128, 25, 0.18)',
+                  color: BRAND.orange,
+                  border: `1px solid ${BRAND.orange}`,
                   padding: '3px 9px',
-                  borderRadius: 4,
-                  letterSpacing: '0.4px',
+                  borderRadius: 999,
                 }}
               >
-                {activeRoleConfig.label}
+                • LIVE COMMERCIAL &amp; DELIVERY COMMAND
+              </span>
+              <span style={{ fontSize: 11.5, color: BRAND.lightBlueBorder, fontWeight: 600 }}>
+                {periodMeta.subtitle}
               </span>
             </div>
-          )}
 
-          {/* Vertical Navigation Tabs with Liquid Clip-Path Pill */}
-          <nav
-            ref={sidebarMotion.containerRef}
+            <h1
+              style={{
+                margin: 0,
+                fontSize: 23,
+                fontWeight: 700,
+                color: BRAND.white,
+                fontFamily: BRAND.fontHeading,
+                letterSpacing: '0.2px',
+              }}
+            >
+              The i-Capital Africa Institute — Executive Command Center
+            </h1>
+            <p style={{ margin: '4px 0 0 0', fontSize: 12.5, color: BRAND.lightBlueTint }}>
+              Real-time revenue realization, 4-SBU pipeline health, SMEAL delivery governance, and consortium intelligence.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => setShowBriefingModal(true)}
+              style={{
+                padding: '8px 13px',
+                borderRadius: 8,
+                border: 'none',
+                background: BRAND.orange,
+                color: BRAND.white,
+                fontSize: 11.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              🖨️ Board Briefing (PDF)
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setQuotaDraft(sbuQuotas)
+                setShowQuotaModal(true)
+              }}
+              style={{
+                padding: '8px 13px',
+                borderRadius: 8,
+                border: `1px solid ${BRAND.lightBlue}`,
+                background: 'rgba(74, 125, 188, 0.22)',
+                color: BRAND.white,
+                fontSize: 11.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              🎯 SBU Quotas
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              style={{
+                padding: '8px 13px',
+                borderRadius: 8,
+                border: `1px solid ${BRAND.lightBlue}`,
+                background: 'rgba(74, 125, 188, 0.22)',
+                color: BRAND.white,
+                fontSize: 11.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              📥 Export CSV
+            </button>
+
+            <button
+              type="button"
+              disabled={refreshing}
+              onClick={() => fetchAllCommandData(true)}
+              style={{
+                padding: '8px 13px',
+                borderRadius: 8,
+                border: 'none',
+                background: BRAND.lightBlue,
+                color: BRAND.white,
+                fontSize: 11.5,
+                fontWeight: 700,
+                cursor: refreshing ? 'wait' : 'pointer',
+              }}
+            >
+              {refreshing ? 'Refreshing…' : '🔄 Refresh'}
+            </button>
+          </div>
+        </div>
+
+        {/* Middle Row: 4 Animated Metrics + Liquid Fiscal Period Switcher */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 18,
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 28 }}>
+            <div>
+              <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px' }}>
+                PERIOD REVENUE TARGET
+              </div>
+              <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.white, marginTop: 3, fontFamily: BRAND.fontHeading }}>
+                <AnimatedNumber value={metrics.periodTarget} format={formatEtbShort} />
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px' }}>
+                SIGNED WON REALIZED
+              </div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 3 }}>
+                <span style={{ fontSize: 24, fontWeight: 700, color: BRAND.orange, fontFamily: BRAND.fontHeading }}>
+                  <AnimatedNumber value={metrics.wonValue} format={formatEtbShort} />
+                </span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: BRAND.orangeBorder }}>
+                  (<AnimatedNumber value={metrics.realizedPct} format={(v) => `${v.toFixed(1)}%`} />)
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px' }}>
+                WEIGHTED FORECAST
+              </div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 3 }}>
+                <span style={{ fontSize: 24, fontWeight: 700, color: BRAND.lightBlueTint, fontFamily: BRAND.fontHeading }}>
+                  <AnimatedNumber value={metrics.weightedForecast} format={formatEtbShort} />
+                </span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: BRAND.lightBlueBorder }}>
+                  (<AnimatedNumber value={metrics.weightedPct} format={(v) => `${v.toFixed(1)}%`} />)
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px' }}>
+                PIPELINE COVERAGE RATIO
+              </div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 3 }}>
+                <span style={{ fontSize: 24, fontWeight: 700, color: BRAND.orange, fontFamily: BRAND.fontHeading }}>
+                  <AnimatedNumber value={metrics.coverageRatio} format={(v) => `${v.toFixed(2)}×`} />
+                </span>
+                <span style={{ fontSize: 12, color: BRAND.lightBlueBorder }}>/ 3.0× Goal</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Fiscal Period Selector with Liquid Clip-Path Pill */}
+          <div
+            ref={periodMotion.containerRef}
             style={{
               position: 'relative',
-              padding: '8px 8px 10px 8px',
               display: 'flex',
-              flexDirection: 'column',
-              gap: 3,
+              gap: 4,
+              background: 'rgba(26, 45, 69, 0.65)',
+              border: '1px solid rgba(74, 125, 188, 0.4)',
+              padding: 4,
+              borderRadius: 10,
             }}
           >
             <div
-              ref={sidebarMotion.indicatorRef}
+              ref={periodMotion.indicatorRef}
               aria-hidden="true"
               style={{
                 position: 'absolute',
                 inset: 0,
                 opacity: 0,
-                background: `linear-gradient(90deg, ${BRAND.orange} 0px, ${BRAND.orange} 12px, ${BRAND.lightBlue} 12px, ${BRAND.lightBlue} 100%)`,
+                background: BRAND.lightBlue,
                 pointerEvents: 'none',
                 zIndex: 0,
                 willChange: 'clip-path',
               }}
             />
-
-            {!sidebarCollapsed && (
-              <div
-                style={{
-                  fontSize: 9.5,
-                  fontWeight: 700,
-                  letterSpacing: '0.8px',
-                  color: BRAND.lightBlueBorder,
-                  padding: '2px 10px 5px 10px',
-                  textTransform: 'uppercase',
-                  position: 'relative',
-                  zIndex: 1,
-                }}
-              >
-                Workspace Modules
-              </div>
-            )}
-
-            {TABS.map((tab) => {
-              const isActive = activeTab === tab.id
-              const showProjectsBadge = tab.id === 'projects' && notifCounts.total > 0
-
+            {PERIOD_OPTIONS.map((opt) => {
+              const active = period === opt.id
               return (
                 <button
-                  key={tab.id}
-                  ref={sidebarMotion.registerItem(tab.id)}
+                  key={opt.id}
+                  ref={periodMotion.registerItem(opt.id)}
                   type="button"
-                  title={sidebarCollapsed ? tab.label : undefined}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => setPeriod(opt.id)}
                   style={{
-                    width: '100%',
-                    padding: sidebarCollapsed ? '10px 0' : '9px 12px 9px 14px',
-                    border: 'none',
-                    borderRadius: 8,
-                    background: 'transparent',
-                    color: isActive ? BRAND.white : BRAND.lightBlueTint,
-                    fontWeight: isActive ? 700 : 600,
-                    fontSize: 12.5,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: sidebarCollapsed ? 'center' : 'space-between',
-                    gap: 10,
-                    textAlign: 'left',
                     position: 'relative',
                     zIndex: 1,
+                    padding: '6px 12px',
+                    borderRadius: 7,
+                    border: 'none',
+                    background: 'transparent',
+                    color: active ? BRAND.white : BRAND.lightBlueBorder,
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
                   }}
                 >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                    <span style={{ fontSize: 15, flexShrink: 0 }}>{tab.icon}</span>
-                    {!sidebarCollapsed && (
-                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {tab.label}
-                      </span>
-                    )}
-                  </span>
-
-                  {showProjectsBadge && (
-                    <span
-                      style={{
-                        background: BRAND.orange,
-                        color: BRAND.white,
-                        fontSize: 10,
-                        fontWeight: 800,
-                        padding: '1px 6px',
-                        borderRadius: 999,
-                        lineHeight: '14px',
-                        position: sidebarCollapsed ? 'absolute' : 'static',
-                        top: sidebarCollapsed ? 4 : undefined,
-                        right: sidebarCollapsed ? 8 : undefined,
-                      }}
-                    >
-                      {notifCounts.total}
-                    </span>
-                  )}
+                  {opt.label}
                 </button>
               )
             })}
-          </nav>
-
-          {/* SBU Quick Filter Widget (Expanded Sidebar Only) */}
-          {!sidebarCollapsed && (
-            <div
-              style={{
-                margin: '4px 12px 12px 12px',
-                padding: '11px 12px',
-                borderRadius: 10,
-                background: 'rgba(26, 45, 69, 0.55)',
-                border: '1px solid rgba(74, 125, 188, 0.35)',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  fontSize: 9.5,
-                  fontWeight: 700,
-                  letterSpacing: '0.7px',
-                  color: BRAND.lightBlueBorder,
-                  textTransform: 'uppercase',
-                  marginBottom: 8,
-                }}
-              >
-                <span>SBU Quick Filter</span>
-                {selectedSbu !== 'ALL' && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedSbu('ALL')}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: BRAND.orange,
-                      fontSize: 9.5,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      padding: 0,
-                    }}
-                  >
-                    Reset
-                  </button>
-                )}
-              </div>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                {SBU_QUICK_FILTERS.map((sbu) => {
-                  const active = selectedSbu === sbu.id
-                  return (
-                    <button
-                      key={sbu.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedSbu(sbu.id)
-                        if (activeTab !== 'dashboard') setActiveTab('dashboard')
-                      }}
-                      style={{
-                        padding: '4px 8px',
-                        borderRadius: 6,
-                        border: active ? `1px solid ${BRAND.orange}` : '1px solid rgba(74, 125, 188, 0.35)',
-                        background: active ? BRAND.orange : 'rgba(74, 125, 188, 0.14)',
-                        color: BRAND.white,
-                        fontSize: 10.5,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {sbu.label}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
+          </div>
         </div>
 
-        {/* Bottom Governance, Help & Developer Credit */}
+        {/* Bottom Realization Progress Bar */}
+        <div>
+          <div
+            style={{
+              height: 10,
+              width: '100%',
+              background: 'rgba(255, 255, 255, 0.14)',
+              borderRadius: 999,
+              overflow: 'hidden',
+              position: 'relative',
+            }}
+          >
+            <div
+              key={`forecast-${period}`}
+              className="crm-bar-grow-x"
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: `${forecastBarWidth}%`,
+                background: BRAND.lightBlue,
+                borderRadius: 999,
+                transition: 'width 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+            />
+            <div
+              key={`won-${period}`}
+              className="crm-bar-grow-x"
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: `${wonBarWidth}%`,
+                background: BRAND.orange,
+                borderRadius: 999,
+                animationDelay: '120ms',
+                transition: 'width 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+            />
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 8,
+              marginTop: 8,
+              fontSize: 11,
+              color: BRAND.lightBlueBorder,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: BRAND.orange }} />
+                Signed Won ({formatEtbFull(metrics.wonValue)})
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: BRAND.lightBlue }} />
+                Weighted Forecast ({formatEtbFull(metrics.weightedForecast)})
+              </span>
+            </div>
+            <div>Target Baseline: {formatEtbFull(metrics.annualBaseline)}</div>
+          </div>
+        </div>
+      </section>
+
+      {/* ====================================================================
+          2. FIVE CORE EXECUTIVE KPI CARDS (STAGGERED BLUR-TO-SHARP + COUNT-UP)
+      ==================================================================== */}
+      <section
+        className="crm-stagger-grid"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: 14,
+        }}
+      >
         <div
+          className="crm-hover-card"
           style={{
-            padding: sidebarCollapsed ? '12px 8px' : '12px 12px 14px 12px',
-            borderTop: '1px solid rgba(74, 125, 188, 0.28)',
+            background: BRAND.white,
+            borderRadius: 12,
+            padding: '15px 18px',
+            border: `1px solid ${BRAND.border}`,
+            borderTop: `3px solid ${BRAND.orange}`,
+          }}
+        >
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
+            🏆 SIGNED REVENUE WON
+          </div>
+          <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
+            <AnimatedNumber value={metrics.wonValue} format={formatEtbShort} />
+          </div>
+          <div style={{ fontSize: 11.5, color: BRAND.orangeDark, fontWeight: 700, marginTop: 4 }}>
+            {metrics.wonCount} contracted mandates
+          </div>
+        </div>
+
+        <div
+          className="crm-hover-card"
+          style={{
+            background: BRAND.white,
+            borderRadius: 12,
+            padding: '15px 18px',
+            border: `1px solid ${BRAND.border}`,
+            borderTop: `3px solid ${BRAND.lightBlue}`,
+          }}
+        >
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
+            💼 ACTIVE BID PIPELINE
+          </div>
+          <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
+            <AnimatedNumber value={metrics.activeValue} format={formatEtbShort} />
+          </div>
+          <div style={{ fontSize: 11.5, color: BRAND.lightBlue, fontWeight: 700, marginTop: 4 }}>
+            {metrics.activeCount} open bids • {metrics.activeLeadsCount} leads in intake
+          </div>
+        </div>
+
+        <div
+          className="crm-hover-card"
+          style={{
+            background: BRAND.white,
+            borderRadius: 12,
+            padding: '15px 18px',
+            border: `1px solid ${BRAND.border}`,
+            borderTop: `3px solid ${BRAND.deepBlue}`,
+          }}
+        >
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
+            🎯 TRUE DECISION WIN RATE
+          </div>
+          <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
+            <AnimatedNumber value={metrics.trueWinRate} format={(v) => `${Math.round(v)}%`} />
+          </div>
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, fontWeight: 600, marginTop: 4 }}>
+            {metrics.wonCount} Won vs {metrics.lostCount} Lost ({metrics.cancelledCount} Cancelled)
+          </div>
+        </div>
+
+        <div
+          className="crm-hover-card"
+          style={{
+            background: BRAND.white,
+            borderRadius: 12,
+            padding: '15px 18px',
+            border: `1px solid ${BRAND.border}`,
+            borderTop: `3px solid ${BRAND.lightBlue}`,
+          }}
+        >
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
+            🚀 SIGNED PROJECTS DELIVERY
+          </div>
+          <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
+            <AnimatedNumber value={metrics.totalProjects} format={(v) => `${Math.round(v)} Projects`} />
+          </div>
+          <div style={{ fontSize: 11.5, color: BRAND.lightBlue, fontWeight: 700, marginTop: 4 }}>
+            {metrics.activeProjects} Active • {formatEtbShort(metrics.signedProjectsValue)}
+          </div>
+        </div>
+
+        <div
+          className="crm-hover-card"
+          style={{
+            background: BRAND.white,
+            borderRadius: 12,
+            padding: '15px 18px',
+            border: `1px solid ${BRAND.border}`,
+            borderTop: `3px solid ${BRAND.deepBlue}`,
+          }}
+        >
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
+            🏢 TARGET ACCOUNT COVERAGE
+          </div>
+          <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
+            <AnimatedNumber value={metrics.clientsCount} format={(v) => `${Math.round(v)} Accounts`} />
+          </div>
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, fontWeight: 600, marginTop: 4 }}>
+            {metrics.partnersCount} JV Partners • {metrics.pendingFollowUps} Follow-ups
+          </div>
+        </div>
+      </section>
+
+      {/* ====================================================================
+          3. FOUR CLICKABLE GOVERNANCE & ACTION ALERT CARDS
+      ==================================================================== */}
+      <section
+        className="crm-stagger-grid"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: 12,
+        }}
+      >
+        {[
+          {
+            title: '🛡️ PENDING SMEAL APPROVALS',
+            desc: 'Signed agreements awaiting SMEAL sign-off',
+            count: metrics.pendingSmeal,
+            tab: 'projects',
+            urgent: metrics.pendingSmeal > 0,
+          },
+          {
+            title: '📑 WON AWAITING HANDOFF',
+            desc: 'Attach PDF/Word agreement to start delivery',
+            count: metrics.wonAwaitingHandoff,
+            tab: 'projects',
+            urgent: metrics.wonAwaitingHandoff > 0,
+          },
+          {
+            title: '⏰ URGENT DEADLINES (≤7D)',
+            desc: 'Active bids due soon or overdue',
+            count: metrics.urgentDeadlines,
+            tab: 'proposals',
+            urgent: metrics.urgentDeadlines > 0,
+          },
+          {
+            title: '🤝 PARTNER MOU ALERTS',
+            desc: 'Consortium MOUs expiring within 30d',
+            count: metrics.partnerMouAlerts,
+            tab: 'partners',
+            urgent: metrics.partnerMouAlerts > 0,
+          },
+        ].map((card) => (
+          <button
+            key={card.title}
+            type="button"
+            className="crm-hover-card"
+            onClick={() => onNavigateTab?.(card.tab)}
+            style={{
+              textAlign: 'left',
+              background: card.urgent ? BRAND.orangeTint : BRAND.white,
+              border: card.urgent
+                ? `1px solid ${BRAND.orangeBorder}`
+                : `1px solid ${BRAND.border}`,
+              borderLeft: `4px solid ${card.urgent ? BRAND.orange : BRAND.lightBlue}`,
+              borderRadius: 11,
+              padding: '13px 16px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 12,
+              cursor: 'pointer',
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 10.5, fontWeight: 700, color: card.urgent ? BRAND.orangeDark : BRAND.deepBlue }}>
+                {card.title}
+              </div>
+              <div style={{ fontSize: 11, color: BRAND.textMuted, marginTop: 3 }}>
+                {card.desc}
+              </div>
+            </div>
+            <div
+              style={{
+                fontSize: 22,
+                fontWeight: 700,
+                color: card.urgent ? BRAND.orange : BRAND.deepBlue,
+                fontFamily: BRAND.fontHeading,
+                flexShrink: 0,
+              }}
+            >
+              <AnimatedNumber value={card.count} format={(v) => String(Math.round(v))} />
+            </div>
+          </button>
+        ))}
+      </section>
+
+      {/* ====================================================================
+          4. TWO-COLUMN ANALYTICS: STAGE FUNNEL + 4-SBU QUOTA VS. PIPELINE
+      ==================================================================== */}
+      <section
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))',
+          gap: 16,
+        }}
+      >
+        {/* Left: Commercial Pipeline Stage Funnel (Left-to-Right Clip-Path Sweep) */}
+        <div
+          className="crm-hover-card"
+          style={{
+            background: BRAND.white,
+            borderRadius: 14,
+            padding: 20,
+            border: `1px solid ${BRAND.border}`,
             display: 'flex',
             flexDirection: 'column',
-            gap: 6,
+            gap: 16,
           }}
         >
-          {!sidebarCollapsed && (
-            <div
-              style={{
-                fontSize: 9.5,
-                fontWeight: 700,
-                letterSpacing: '0.8px',
-                color: BRAND.lightBlueBorder,
-                padding: '0 4px 2px 4px',
-                textTransform: 'uppercase',
-              }}
-            >
-              Governance &amp; Help
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+                Commercial Pipeline Stage Funnel
+              </h3>
+              <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 2 }}>
+                Live deal volume &amp; conversion weighting from TOR Intake to Signed Win
+              </div>
             </div>
-          )}
 
-          <button
-            type="button"
-            title="Take 60s Tour"
-            onClick={() => setShowTour(true)}
-            style={{
-              width: '100%',
-              padding: sidebarCollapsed ? '8px 0' : '7px 10px',
-              backgroundColor: 'rgba(74, 125, 188, 0.22)',
-              color: BRAND.white,
-              border: `1px solid ${BRAND.lightBlue}`,
-              borderRadius: 7,
-              cursor: 'pointer',
-              fontWeight: 700,
-              fontSize: 11.5,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
-              gap: 8,
-            }}
-          >
-            <span>⚡</span>
-            {!sidebarCollapsed && <span>Take 60s Tour</span>}
-          </button>
-
-          <button
-            type="button"
-            title="User Manual & SOP"
-            onClick={() => setShowUserGuide(true)}
-            style={{
-              width: '100%',
-              padding: sidebarCollapsed ? '8px 0' : '7px 10px',
-              backgroundColor: BRAND.lightBlue,
-              color: BRAND.white,
-              border: 'none',
-              borderRadius: 7,
-              cursor: 'pointer',
-              fontWeight: 700,
-              fontSize: 11.5,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
-              gap: 8,
-            }}
-          >
-            <span>📘</span>
-            {!sidebarCollapsed && <span>User Manual &amp; SOP</span>}
-          </button>
-
-          {isActualAdmin && (
             <button
               type="button"
-              title="Manage Roles"
-              onClick={() => setShowRoleManager(true)}
+              onClick={() => onNavigateTab?.('proposals')}
               style={{
-                width: '100%',
-                padding: sidebarCollapsed ? '8px 0' : '7px 10px',
-                backgroundColor: BRAND.orange,
-                color: BRAND.white,
-                border: 'none',
+                padding: '6px 11px',
                 borderRadius: 7,
-                cursor: 'pointer',
-                fontWeight: 700,
+                border: `1px solid ${BRAND.lightBlueBorder}`,
+                background: BRAND.lightBlueTint,
+                color: BRAND.deepBlue,
                 fontSize: 11.5,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
-                gap: 8,
+                fontWeight: 700,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
               }}
             >
-              <span>🛡️</span>
-              {!sidebarCollapsed && <span>Manage Roles</span>}
+              Open Board →
             </button>
-          )}
+          </div>
 
-          {!sidebarCollapsed && (
-            <div
-              style={{
-                marginTop: 6,
-                paddingTop: 8,
-                borderTop: '1px solid rgba(74, 125, 188, 0.22)',
-                fontSize: 10,
-                color: BRAND.lightBlueBorder,
-                textAlign: 'center',
-              }}
-            >
-              Developed by Ybeltal Semagn
-            </div>
-          )}
+          <div key={`funnel-${period}`} style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
+            {metrics.funnelStages.map((stage, idx) => {
+              const pct = Math.max(
+                stage.value > 0 ? 4 : 0,
+                Math.min(100, (stage.value / metrics.maxFunnelVal) * 100)
+              )
+              const isWonStage = stage.key === 's5'
+              return (
+                <div key={stage.key}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'baseline',
+                      fontSize: 12,
+                      marginBottom: 5,
+                    }}
+                  >
+                    <span style={{ fontWeight: 700, color: BRAND.deepBlue }}>
+                      {stage.label}{' '}
+                      <span style={{ color: BRAND.textMuted, fontWeight: 600 }}>
+                        ({stage.count} {stage.count === 1 ? 'deal' : 'deals'})
+                      </span>
+                    </span>
+                    <span
+                      style={{
+                        fontWeight: 700,
+                        color: isWonStage ? BRAND.orange : BRAND.deepBlue,
+                      }}
+                    >
+                      {formatEtbShort(stage.value)}
+                    </span>
+                  </div>
+                  <div
+                    style={{
+                      height: 10,
+                      width: '100%',
+                      background: BRAND.deepBlueTint,
+                      borderRadius: 999,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div
+                      className="crm-bar-grow-x"
+                      style={{
+                        height: '100%',
+                        width: `${pct}%`,
+                        background: isWonStage ? BRAND.orange : BRAND.lightBlue,
+                        borderRadius: 999,
+                        animationDelay: `${idx * 75}ms`,
+                        transition: 'width 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+                      }}
+                    />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
         </div>
-      </aside>
 
-      {/* ========================================================= */}
-      {/* 2. RIGHT WORKSPACE COLUMN (STREAMLINED HEADER + CONTENT)  */}
-      {/* ========================================================= */}
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <header
+        {/* Right: 4-SBU Target Quota vs. Commercial Pipeline (Wave-Staggered Vertical Bars) */}
+        <div
+          className="crm-hover-card"
           style={{
-            background: `linear-gradient(90deg, ${BRAND.deepBlue} 0%, ${BRAND.deepBlueDark} 100%)`,
-            color: BRAND.white,
-            padding: '10px 24px',
+            background: BRAND.white,
+            borderRadius: 14,
+            padding: 20,
+            border: `1px solid ${BRAND.border}`,
             display: 'flex',
+            flexDirection: 'column',
             justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 12,
-            borderBottom: `2px solid ${BRAND.orange}`,
-            position: 'sticky',
-            top: 0,
-            zIndex: 40,
+            gap: 16,
           }}
         >
-          <div key={activeTab} className="crm-page-enter" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ fontSize: 16 }}>{activeTabMeta.icon}</span>
-            <span style={{ fontSize: 15, fontWeight: 700, fontFamily: BRAND.fontHeading, letterSpacing: '0.3px' }}>
-              {activeTabMeta.label}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+                4-SBU Target Quota vs. Commercial Pipeline
+              </h3>
+              <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 2 }}>
+                Values shown in Million ETB (M) for {periodMeta.label}
+              </div>
+            </div>
+
+            <span
+              style={{
+                fontSize: 10,
+                fontWeight: 700,
+                background: BRAND.lightBlueTint,
+                color: BRAND.lightBlue,
+                border: `1px solid ${BRAND.lightBlueBorder}`,
+                padding: '3px 9px',
+                borderRadius: 999,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              MILLION ETB
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <NotificationBell
-              userProfile={profile}
-              effectiveRole={effectiveRole}
-              onNavigateTab={(tab) => setActiveTab(tab)}
-              onNavigateToProject={(projectId) => {
-                setFocusProjectId(projectId)
-                setActiveTab('projects')
-              }}
-              onUnreadCountChange={(counts) => setNotifCounts(counts)}
-            />
+          {/* 3-Color Grouped Vertical Bar Chart */}
+          <div
+            key={`sbu-bars-${period}`}
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, 1fr)',
+              gap: 14,
+              alignItems: 'end',
+              height: 195,
+              padding: '12px 10px 6px 10px',
+              borderBottom: `1px solid ${BRAND.border}`,
+              background: BRAND.canvas,
+              borderRadius: '10px 10px 0 0',
+            }}
+          >
+            {metrics.sbuRows.map((row, idx) => {
+              const quotaH = Math.max(8, Math.round((row.quota / metrics.maxSbuVal) * 145))
+              const pipeH = row.pipeline > 0 ? Math.max(8, Math.round((row.pipeline / metrics.maxSbuVal) * 145)) : 4
+              const wonH = row.won > 0 ? Math.max(8, Math.round((row.won / metrics.maxSbuVal) * 145)) : 4
+              const baseDelay = idx * 80
 
-            {isActualAdmin && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  background: BRAND.deepBlueDark,
-                  border: `1px solid ${BRAND.lightBlue}`,
-                  padding: '3px 8px',
-                  borderRadius: 6,
-                }}
-              >
-                <span style={{ fontSize: 10, color: BRAND.lightBlueBorder, fontWeight: 700 }}>VIEW:</span>
-                <select
-                  value={previewRole || profile?.role || 'admin'}
-                  onChange={(e) => setPreviewRole(e.target.value === profile?.role ? '' : e.target.value)}
+              return (
+                <div
+                  key={row.code}
                   style={{
-                    background: 'transparent',
-                    color: BRAND.white,
-                    border: 'none',
-                    fontSize: 11,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    outline: 'none',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    height: '100%',
                   }}
                 >
-                  <option value="admin" style={{ background: BRAND.deepBlue }}>Executive Admin</option>
-                  <option value="exec_mgmt" style={{ background: BRAND.deepBlue }}>Senior Management</option>
-                  <option value="smeal" style={{ background: BRAND.deepBlue }}>SMEAL Team</option>
-                  <option value="bd_manager" style={{ background: BRAND.deepBlue }}>BD Manager</option>
-                  <option value="tech_lead" style={{ background: BRAND.deepBlue }}>Technical Lead</option>
-                  <option value="sales_officer" style={{ background: BRAND.deepBlue }}>Sales Officer</option>
-                  <option value="read_only" style={{ background: BRAND.deepBlue }}>Reporting Viewer</option>
-                </select>
-              </div>
-            )}
-
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                background: BRAND.deepBlueDark,
-                padding: '4px 10px',
-                borderRadius: 20,
-                fontSize: 11,
-                border: '1px solid rgba(74, 125, 188, 0.45)',
-              }}
-            >
-              <span style={{ fontWeight: 700, color: BRAND.white }}>{profile?.email?.split('@')[0]}</span>
-              <span style={{ fontSize: 9.5, color: BRAND.orange, fontWeight: 700 }}>
-                Scope: {profile?.assigned_sbu || 'All'}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleSignOut}
-              style={{
-                padding: '5px 10px',
-                background: 'transparent',
-                border: `1px solid ${BRAND.lightBlueBorder}`,
-                borderRadius: 6,
-                color: BRAND.lightBlueTint,
-                fontSize: 11,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              Sign out
-            </button>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-end',
+                      justifyContent: 'center',
+                      gap: 5,
+                      height: 150,
+                      width: '100%',
+                    }}
+                  >
+                    <div
+                      className="crm-bar-grow-y"
+                      title={`${row.code} Quota: ${formatEtbShort(row.quota)}`}
+                      style={{
+                        width: 18,
+                        height: quotaH,
+                        background: BRAND.deepBlue,
+                        borderRadius: '5px 5px 0 0',
+                        animationDelay: `${baseDelay}ms`,
+                      }}
+                    />
+                    <div
+                      className="crm-bar-grow-y"
+                      title={`${row.code} Active Pipeline: ${formatEtbShort(row.pipeline)}`}
+                      style={{
+                        width: 18,
+                        height: pipeH,
+                        background: BRAND.lightBlue,
+                        borderRadius: '5px 5px 0 0',
+                        animationDelay: `${baseDelay + 60}ms`,
+                      }}
+                    />
+                    <div
+                      className="crm-bar-grow-y"
+                      title={`${row.code} Signed Won: ${formatEtbShort(row.won)}`}
+                      style={{
+                        width: 18,
+                        height: wonH,
+                        background: BRAND.orange,
+                        borderRadius: '5px 5px 0 0',
+                        animationDelay: `${baseDelay + 120}ms`,
+                      }}
+                    />
+                  </div>
+                  <div style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: BRAND.deepBlue }}>
+                    {row.code}
+                  </div>
+                  <div style={{ fontSize: 10, color: BRAND.textMuted }}>
+                    {(row.quota / 1_000_000).toFixed(1)}M goal
+                  </div>
+                </div>
+              )
+            })}
           </div>
-        </header>
 
-        {notifCounts.smealReview > 0 && activeRoleConfig.canApproveSmeal && activeTab !== 'projects' && (
+          {/* Chart Legend + Compact Summary Strip */}
           <div
-            className="crm-page-enter"
             style={{
-              background: BRAND.orangeTint,
-              borderBottom: `1px solid ${BRAND.orangeBorder}`,
-              padding: '9px 24px',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
               flexWrap: 'wrap',
               gap: 10,
+              fontSize: 11,
+              color: BRAND.deepBlue,
+              fontWeight: 700,
             }}
           >
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: BRAND.deepBlue }}>
-              <span style={{ color: BRAND.orange }}>🛡️ SMEAL Approval Required:</span>{' '}
-              {notifCounts.smealReview} signed agreement{notifCounts.smealReview === 1 ? '' : 's'} awaiting verification to unlock project delivery.
+            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <span style={{ width: 10, height: 10, borderRadius: 2, background: BRAND.deepBlue }} />
+                Target Quota
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <span style={{ width: 10, height: 10, borderRadius: 2, background: BRAND.lightBlue }} />
+                Active Pipeline
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <span style={{ width: 10, height: 10, borderRadius: 2, background: BRAND.orange }} />
+                Signed Won
+              </span>
             </div>
-            <button
-              type="button"
-              onClick={() => setActiveTab('projects')}
-              style={{
-                padding: '5px 12px',
-                borderRadius: 6,
-                border: 'none',
-                background: BRAND.orange,
-                color: BRAND.white,
-                fontSize: 11.5,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              Open SMEAL Approval Desk →
-            </button>
-          </div>
-        )}
 
-        {/* Single-Row Welcome & Quick Action Bar */}
-        <section
-          style={{
-            background: BRAND.white,
-            borderBottom: `1px solid ${BRAND.border}`,
-            padding: '10px 24px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 12,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 15, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
-              Welcome back, {profile?.full_name || profile?.email?.split('@')[0]}
+            <span style={{ color: BRAND.textMuted, fontWeight: 600 }}>
+              4 SBUs • {metrics.wonCount + metrics.activeCount} active/won deals
             </span>
-            <span style={{ fontSize: 11.5, color: BRAND.textMuted }}>
-              • The i-Capital Africa Institute
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={() => setShowAiParserModal(true)}
-              style={{
-                padding: '6px 12px',
-                background: BRAND.lightBlue,
-                color: BRAND.white,
-                border: 'none',
-                borderRadius: 6,
-                fontSize: 11.5,
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-              }}
-            >
-              ✨ AI Tender Parser
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowNewProposalModal(true)}
-              style={{
-                padding: '6px 12px',
-                background: BRAND.orange,
-                color: BRAND.white,
-                border: 'none',
-                borderRadius: 6,
-                fontSize: 11.5,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              + New Proposal
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowNewLeadModal(true)}
-              style={{
-                padding: '6px 12px',
-                background: BRAND.white,
-                color: BRAND.deepBlue,
-                border: `1px solid ${BRAND.lightBlueBorder}`,
-                borderRadius: 6,
-                fontSize: 11.5,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              + New Lead
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowNewClientModal(true)}
-              style={{
-                padding: '6px 12px',
-                background: BRAND.white,
-                color: BRAND.deepBlue,
-                border: `1px solid ${BRAND.lightBlueBorder}`,
-                borderRadius: 6,
-                fontSize: 11.5,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              + New Client
-            </button>
-          </div>
-        </section>
-
-        <main style={{ padding: '20px 24px', width: '100%', maxWidth: 1440, margin: '0 auto' }}>
-          <div key={activeTab} className="crm-page-enter">
-            {activeTab === 'dashboard' && (
-              <div key={`dash-${refreshVersion}-${selectedSbu}`}>
-                <SummaryDashboard
-                  onNavigateTab={(tab) => setActiveTab(tab)}
-                  selectedSbu={selectedSbu}
-                  onSelectSbu={setSelectedSbu}
-                />
-                <WinRateVelocityPanel />
-              </div>
-            )}
-
-            {activeTab === 'proposals' && (
-              <div>
-                {selectedProposal ? (
-                  <ProposalEditor
-                    proposal={selectedProposal}
-                    userProfile={profile}
-                    effectiveRole={effectiveRole}
-                    isSuperAdmin={isEffectiveSuperAdmin}
-                    onRefresh={triggerRefresh}
-                    onClose={() => setSelectedProposal(null)}
-                  />
-                ) : (
-                  <ProposalList
-                    userProfile={profile}
-                    effectiveRole={effectiveRole}
-                    isSuperAdmin={isEffectiveSuperAdmin}
-                    refreshVersion={refreshVersion}
-                    onRefresh={triggerRefresh}
-                    onNavigateTab={(tab) => setActiveTab(tab)}
-                    onSelectProposal={(p) => setSelectedProposal(p)}
-                    onNewProposal={() => setShowNewProposalModal(true)}
-                  />
-                )}
-              </div>
-            )}
-
-            {activeTab === 'projects' && (
-              <ProjectTracker
-                userProfile={profile}
-                effectiveRole={effectiveRole}
-                isSuperAdmin={isEffectiveSuperAdmin}
-                focusProjectId={focusProjectId}
-                onClearFocusProject={() => setFocusProjectId(null)}
-                onRefresh={triggerRefresh}
-              />
-            )}
-
-            {activeTab === 'leads' && (
-              <div>
-                {selectedLead ? (
-                  <LeadEditor
-                    lead={selectedLead}
-                    userProfile={profile}
-                    onClose={() => setSelectedLead(null)}
-                  />
-                ) : (
-                  <LeadList
-                    key={`leads-${refreshVersion}`}
-                    userProfile={profile}
-                    onSelectLead={(l) => setSelectedLead(l)}
-                    onNewLead={() => setShowNewLeadModal(true)}
-                  />
-                )}
-              </div>
-            )}
-
-            {activeTab === 'marketing' && (
-              <DigitalMarketingLeads
-                userProfile={profile}
-                onRefresh={triggerRefresh}
-              />
-            )}
-
-            {activeTab === 'clients' && (
-              <ClientDirectory
-                userProfile={profile}
-                refreshVersion={refreshVersion}
-                onRefresh={triggerRefresh}
-                onNewClient={() => setShowNewClientModal(true)}
-              />
-            )}
-
-            {activeTab === 'partners' && (
-              <PartnerTracker
-                userProfile={profile}
-                effectiveRole={effectiveRole}
-                isSuperAdmin={isEffectiveSuperAdmin}
-                onRefresh={triggerRefresh}
-              />
-            )}
-
-            {activeTab === 'queue' && (
-              <FollowUpQueue key={`queue-${refreshVersion}`} userProfile={profile} />
-            )}
-          </div>
-        </main>
-      </div>
-
-      {/* 3. PROTECTED FLOATING MODALS */}
-      {showAiParserModal && (
-        <div
-          className="crm-modal-backdrop"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(26, 45, 69, 0.76)',
-            backdropFilter: 'blur(4px)',
-            zIndex: 999999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
-            overflowY: 'auto',
-          }}
-        >
-          <div
-            className="crm-modal-card"
-            style={{
-              background: BRAND.white,
-              borderRadius: 14,
-              borderTop: `4px solid ${BRAND.lightBlue}`,
-              width: '100%',
-              maxWidth: 960,
-              maxHeight: '92vh',
-              overflowY: 'auto',
-              boxShadow: '0 25px 50px -12px rgba(26, 45, 69, 0.5)',
-              padding: 24,
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, borderBottom: `1px solid ${BRAND.border}`, paddingBottom: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 20 }}>✨</span>
-                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
-                  AI TOR / RFP Tender Document Parser
-                </h3>
-                <span style={{ fontSize: 10, fontWeight: 700, background: BRAND.lightBlueTint, color: BRAND.lightBlue, padding: '2px 8px', borderRadius: 10 }}>
-                  Gemini Multimodal Engine
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAiParserModal(false)}
-                title="Close"
-                style={{ background: BRAND.lightBlueTint, border: 'none', borderRadius: 6, width: 30, height: 30, fontSize: 18, color: BRAND.deepBlue, cursor: 'pointer' }}
-              >
-                ✕
-              </button>
-            </div>
-            <AiTenderParser
-              userProfile={profile}
-              onClose={() => {
-                setShowAiParserModal(false)
-                triggerRefresh()
-              }}
-            />
           </div>
         </div>
-      )}
+      </section>
 
-      {showNewProposalModal && (
+      {/* ====================================================================
+          MODAL 1: SBU REVENUE QUOTAS EDITOR (PROTECTED)
+      ==================================================================== */}
+      {showQuotaModal && (
         <div
           className="crm-modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
             backgroundColor: 'rgba(26, 45, 69, 0.76)',
-            backdropFilter: 'blur(4px)',
             zIndex: 999999,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             padding: 16,
-            overflowY: 'auto',
           }}
         >
           <div
@@ -1369,51 +1287,120 @@ export default function App() {
               borderRadius: 14,
               borderTop: `4px solid ${BRAND.orange}`,
               width: '100%',
-              maxWidth: 1080,
-              maxHeight: '92vh',
-              overflowY: 'auto',
-              boxShadow: '0 25px 50px -12px rgba(26, 45, 69, 0.5)',
+              maxWidth: 500,
               padding: 24,
+              boxShadow: '0 25px 50px rgba(26, 45, 69, 0.45)',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, borderBottom: `1px solid ${BRAND.border}`, paddingBottom: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 20 }}>📑</span>
-                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
-                  Register New Proposal Mandate
-                </h3>
-                <span style={{ fontSize: 10, fontWeight: 700, background: BRAND.orangeTint, color: BRAND.orangeDark, padding: '2px 8px', borderRadius: 10 }}>
-                  Stage-Gate Verification
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+                🎯 Annual SBU Revenue Quotas (ETB)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowQuotaModal(false)}
+                style={{ background: BRAND.lightBlueTint, border: 'none', borderRadius: 6, width: 30, height: 30, fontSize: 16, color: BRAND.deepBlue, cursor: 'pointer' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveQuotas} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {SBU_META.map((s) => (
+                <div key={s.code}>
+                  <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: BRAND.deepBlue, marginBottom: 4 }}>
+                    {s.code} — {s.name}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    required
+                    value={quotaDraft[s.code]}
+                    onChange={(e) =>
+                      setQuotaDraft((prev) => ({ ...prev, [s.code]: e.target.value }))
+                    }
+                    style={{
+                      width: '100%',
+                      padding: '9px 11px',
+                      borderRadius: 8,
+                      border: `1px solid ${BRAND.border}`,
+                      fontSize: 13,
+                      color: BRAND.deepBlue,
+                    }}
+                  />
+                </div>
+              ))}
+
+              <div
+                style={{
+                  background: BRAND.lightBlueTint,
+                  border: `1px solid ${BRAND.lightBlueBorder}`,
+                  borderRadius: 8,
+                  padding: '10px 12px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  color: BRAND.deepBlue,
+                }}
+              >
+                <span>Combined Annual Target:</span>
+                <span>
+                  {formatEtbFull(
+                    Object.values(quotaDraft).reduce((sum, v) => sum + (Number(v) || 0), 0)
+                  )}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowNewProposalModal(false)}
-                title="Close"
-                style={{ background: BRAND.lightBlueTint, border: 'none', borderRadius: 6, width: 30, height: 30, fontSize: 18, color: BRAND.deepBlue, cursor: 'pointer' }}
-              >
-                ✕
-              </button>
-            </div>
-            <ProposalForm
-              userProfile={profile}
-              onClose={() => {
-                setShowNewProposalModal(false)
-                triggerRefresh()
-              }}
-            />
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
+                <button
+                  type="button"
+                  onClick={() => setShowQuotaModal(false)}
+                  style={{
+                    padding: '9px 14px',
+                    borderRadius: 7,
+                    border: `1px solid ${BRAND.border}`,
+                    background: BRAND.white,
+                    color: BRAND.deepBlue,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingQuotas}
+                  style={{
+                    padding: '9px 18px',
+                    borderRadius: 7,
+                    border: 'none',
+                    background: BRAND.deepBlue,
+                    color: BRAND.white,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {savingQuotas ? 'Saving…' : 'Save Quotas'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
 
-      {showNewLeadModal && (
+      {/* ====================================================================
+          MODAL 2: BOARD BRIEFING PDF REPORT (3-COLOR PRINTABLE)
+      ==================================================================== */}
+      {showBriefingModal && (
         <div
           className="crm-modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(26, 45, 69, 0.76)',
-            backdropFilter: 'blur(4px)',
+            backgroundColor: 'rgba(26, 45, 69, 0.8)',
             zIndex: 999999,
             display: 'flex',
             alignItems: 'center',
@@ -1422,136 +1409,174 @@ export default function App() {
             overflowY: 'auto',
           }}
         >
+          <style>{`
+            @media print {
+              @page { size: A4 landscape; margin: 10mm; }
+              header, aside, nav, .no-print { display: none !important; }
+              body * { visibility: hidden; }
+              #printable-board-briefing, #printable-board-briefing * { visibility: visible; }
+              #printable-board-briefing {
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                max-height: none !important;
+                overflow: visible !important;
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+              }
+            }
+          `}</style>
+
           <div
+            id="printable-board-briefing"
             className="crm-modal-card"
             style={{
               background: BRAND.white,
               borderRadius: 14,
-              borderTop: `4px solid ${BRAND.lightBlue}`,
+              borderTop: `5px solid ${BRAND.deepBlue}`,
               width: '100%',
-              maxWidth: 780,
+              maxWidth: 980,
               maxHeight: '92vh',
               overflowY: 'auto',
-              boxShadow: '0 25px 50px -12px rgba(26, 45, 69, 0.5)',
-              padding: 24,
+              padding: '24px 28px',
+              color: BRAND.deepBlue,
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, borderBottom: `1px solid ${BRAND.border}`, paddingBottom: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 20 }}>🎯</span>
-                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
-                  Capture Pre-Tender Lead
-                </h3>
+            <div
+              className="no-print"
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                borderBottom: `1px solid ${BRAND.border}`,
+                paddingBottom: 12,
+                marginBottom: 16,
+                gap: 10,
+                flexWrap: 'wrap',
+              }}
+            >
+              <strong style={{ fontSize: 15, fontFamily: BRAND.fontHeading }}>
+                🖨️ Executive Board Commercial Briefing ({periodMeta.label})
+              </strong>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  style={{
+                    padding: '8px 15px',
+                    borderRadius: 7,
+                    border: 'none',
+                    background: BRAND.orange,
+                    color: BRAND.white,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  🖨️ Print / Save as PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowBriefingModal(false)}
+                  style={{
+                    padding: '8px 13px',
+                    borderRadius: 7,
+                    border: `1px solid ${BRAND.border}`,
+                    background: BRAND.white,
+                    color: BRAND.deepBlue,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  ✕ Close
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowNewLeadModal(false)}
-                title="Close"
-                style={{ background: BRAND.lightBlueTint, border: 'none', borderRadius: 6, width: 30, height: 30, fontSize: 18, color: BRAND.deepBlue, cursor: 'pointer' }}
-              >
-                ✕
-              </button>
             </div>
-            <LeadForm
-              userProfile={profile}
-              onSuccess={(msg) => {
-                showToast(msg)
-                triggerRefresh()
+
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                borderBottom: `3px solid ${BRAND.deepBlue}`,
+                paddingBottom: 10,
+                marginBottom: 16,
               }}
-              onClose={() => {
-                setShowNewLeadModal(false)
-                triggerRefresh()
-              }}
-            />
+            >
+              <div>
+                <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlue, letterSpacing: '0.8px' }}>
+                  THE i-CAPITAL AFRICA INSTITUTE • EXECUTIVE BOARD BRIEFING
+                </div>
+                <h2 style={{ margin: '3px 0 0 0', fontSize: 20, fontWeight: 700, fontFamily: BRAND.fontHeading }}>
+                  Commercial Pipeline, Realization &amp; Governance Summary
+                </h2>
+              </div>
+              <div style={{ textAlign: 'right', fontSize: 11, color: BRAND.textMuted }}>
+                <div><strong>Period:</strong> {periodMeta.subtitle}</div>
+                <div><strong>Generated:</strong> {new Date().toLocaleDateString('en-GB')}</div>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 18 }}>
+              <div style={{ padding: 12, background: BRAND.canvas, border: `1px solid ${BRAND.border}`, borderRadius: 8 }}>
+                <div style={{ fontSize: 9.5, fontWeight: 700, color: BRAND.textMuted }}>PERIOD TARGET</div>
+                <div style={{ fontSize: 17, fontWeight: 700, marginTop: 3, fontFamily: BRAND.fontHeading }}>{formatEtbShort(metrics.periodTarget)}</div>
+              </div>
+              <div style={{ padding: 12, background: BRAND.orangeTint, border: `1px solid ${BRAND.orangeBorder}`, borderRadius: 8 }}>
+                <div style={{ fontSize: 9.5, fontWeight: 700, color: BRAND.orangeDark }}>SIGNED WON</div>
+                <div style={{ fontSize: 17, fontWeight: 700, color: BRAND.orange, marginTop: 3, fontFamily: BRAND.fontHeading }}>
+                  {formatEtbShort(metrics.wonValue)} ({metrics.realizedPct.toFixed(1)}%)
+                </div>
+              </div>
+              <div style={{ padding: 12, background: BRAND.lightBlueTint, border: `1px solid ${BRAND.lightBlueBorder}`, borderRadius: 8 }}>
+                <div style={{ fontSize: 9.5, fontWeight: 700, color: BRAND.lightBlue }}>ACTIVE PIPELINE</div>
+                <div style={{ fontSize: 17, fontWeight: 700, marginTop: 3, fontFamily: BRAND.fontHeading }}>{formatEtbShort(metrics.activeValue)}</div>
+              </div>
+              <div style={{ padding: 12, background: BRAND.deepBlue, color: BRAND.white, borderRadius: 8 }}>
+                <div style={{ fontSize: 9.5, fontWeight: 700, color: BRAND.lightBlueBorder }}>WIN RATE / COVERAGE</div>
+                <div style={{ fontSize: 17, fontWeight: 700, marginTop: 3, fontFamily: BRAND.fontHeading }}>
+                  {metrics.trueWinRate}% • {metrics.coverageRatio.toFixed(2)}×
+                </div>
+              </div>
+            </div>
+
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11.5, border: `1px solid ${BRAND.border}`, marginBottom: 16 }}>
+              <thead>
+                <tr style={{ background: BRAND.deepBlue, color: BRAND.white }}>
+                  <th style={{ padding: '8px 10px', textAlign: 'left' }}>SBU</th>
+                  <th style={{ padding: '8px 10px', textAlign: 'right' }}>Period Quota</th>
+                  <th style={{ padding: '8px 10px', textAlign: 'right' }}>Signed Won</th>
+                  <th style={{ padding: '8px 10px', textAlign: 'right' }}>Active Pipeline</th>
+                  <th style={{ padding: '8px 10px', textAlign: 'center' }}>Realization %</th>
+                </tr>
+              </thead>
+              <tbody>
+                {metrics.sbuRows.map((r) => {
+                  const pct = r.quota > 0 ? ((r.won / r.quota) * 100).toFixed(1) : '0.0'
+                  return (
+                    <tr key={r.code} style={{ borderBottom: `1px solid ${BRAND.border}` }}>
+                      <td style={{ padding: '8px 10px', fontWeight: 700 }}>{r.code} — {r.name}</td>
+                      <td style={{ padding: '8px 10px', textAlign: 'right' }}>{formatEtbFull(r.quota)}</td>
+                      <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 700, color: BRAND.orangeDark }}>{formatEtbFull(r.won)}</td>
+                      <td style={{ padding: '8px 10px', textAlign: 'right', color: BRAND.lightBlue, fontWeight: 700 }}>{formatEtbFull(r.pipeline)}</td>
+                      <td style={{ padding: '8px 10px', textAlign: 'center', fontWeight: 700 }}>{pct}%</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: BRAND.textMuted, borderTop: `1px solid ${BRAND.border}`, paddingTop: 8 }}>
+              <span>Confidential — The i-Capital Africa Institute (icapitalafrica.org)</span>
+              <span>Pending SMEAL Approvals: {metrics.pendingSmeal} • Urgent Deadlines (≤7d): {metrics.urgentDeadlines}</span>
+            </div>
           </div>
         </div>
       )}
-
-      {showNewClientModal && (
-        <div
-          className="crm-modal-backdrop"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(26, 45, 69, 0.76)',
-            backdropFilter: 'blur(4px)',
-            zIndex: 999999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
-            overflowY: 'auto',
-          }}
-        >
-          <div
-            className="crm-modal-card"
-            style={{
-              background: BRAND.white,
-              borderRadius: 14,
-              borderTop: `4px solid ${BRAND.deepBlue}`,
-              width: '100%',
-              maxWidth: 780,
-              maxHeight: '92vh',
-              overflowY: 'auto',
-              boxShadow: '0 25px 50px -12px rgba(26, 45, 69, 0.5)',
-              padding: 24,
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, borderBottom: `1px solid ${BRAND.border}`, paddingBottom: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 20 }}>🏢</span>
-                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
-                  Register New Client / Procuring Entity
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowNewClientModal(false)}
-                title="Close"
-                style={{ background: BRAND.lightBlueTint, border: 'none', borderRadius: 6, width: 30, height: 30, fontSize: 18, color: BRAND.deepBlue, cursor: 'pointer' }}
-              >
-                ✕
-              </button>
-            </div>
-            <ClientForm
-              userProfile={profile}
-              onClose={() => {
-                setShowNewClientModal(false)
-                triggerRefresh()
-              }}
-            />
-          </div>
-        </div>
-      )}
-
-      <SpotlightTour isOpen={showTour} onClose={() => setShowTour(false)} />
-      <UserGuideModal isOpen={showUserGuide} onClose={() => setShowUserGuide(false)} />
-      <RoleManagerModal isOpen={showRoleManager} onClose={() => setShowRoleManager(false)} />
-
-      {globalToast && (
-        <div
-          role="status"
-          className="crm-toast-enter"
-          style={{
-            position: 'fixed',
-            bottom: 24,
-            right: 24,
-            background: BRAND.deepBlue,
-            color: BRAND.white,
-            borderLeft: `5px solid ${BRAND.orange}`,
-            padding: '13px 18px',
-            borderRadius: 10,
-            fontSize: 13,
-            fontWeight: 700,
-            boxShadow: '0 12px 30px rgba(26, 45, 69, 0.3)',
-            zIndex: 1000000,
-          }}
-        >
-          {globalToast}
-        </div>
-      )}
-
-      <CrmAssistantChat />
     </div>
   )
 }
