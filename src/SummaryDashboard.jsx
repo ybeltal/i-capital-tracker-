@@ -1,8 +1,9 @@
 /**
  * THE i-CAPITAL AFRICA INSTITUTE — EXECUTIVE COMMAND CENTER (SummaryDashboard)
- * Strict 3-Color Brand Identity (#253E5E, #4A7DBC, #F78019) + Liquid Motion System.
- * Features: Liquid Period Pill, Animated KPI Count-Ups, Staggered Blur-to-Sharp Cards,
- * Growing 4-SBU Bars & Sweeping Stage Funnel.
+ * iCapGrid CRM • Strict 3-Color Brand Identity (#253E5E, #4A7DBC, #F78019).
+ * - Resolves true ETB deal values across all standard & custom Supabase columns
+ * - Adds ETB | % Quota pill toggle on the 4-SBU Target Quota vs. Pipeline chart
+ * - Syncs with the sidebar SBU Quick Filter while preserving liquid animations
  */
 
 import React, { useState, useEffect, useMemo } from 'react'
@@ -42,30 +43,113 @@ const STAGE_BUCKETS = [
 
 const QUOTA_STORAGE_KEY = 'icapital_sbu_quotas_v1'
 
-function normalizeSbuCode(raw) {
-  const s = String(raw || '').toLowerCase()
-  if (s.includes('iip') || s.includes('invest')) return 'IIP'
-  if (s.includes('das') || s.includes('digital') || s.includes('ai')) return 'DAS'
-  if (s.includes('cbs') || s.includes('cross')) return 'CBS'
+export function normalizeSbuCode(raw) {
+  const s = String(raw || '').toLowerCase().trim()
+  if (!s || s === 'all') return 'INST'
+  if (s === 'iip' || s.includes('invest')) return 'IIP'
+  if (s === 'das' || s.includes('digital') || s.includes('ai')) return 'DAS'
+  if (s === 'cbs' || s.includes('cross')) return 'CBS'
   return 'INST'
 }
 
-function getNumericValue(row) {
-  const raw =
-    row?.contract_value ??
-    row?.deal_value ??
-    row?.estimated_value ??
-    row?.value ??
-    row?.amount ??
-    0
-  const num = parseFloat(String(raw).replace(/[^0-9.-]/g, ''))
+function parseNumberSafe(val) {
+  if (typeof val === 'number') return Number.isFinite(val) ? val : 0
+  if (val === null || val === undefined || typeof val === 'boolean') return 0
+  const str = String(val).trim()
+  if (!str) return 0
+  const cleaned = str.replace(/[^0-9.-]/g, '')
+  if (!cleaned || cleaned === '-' || cleaned === '.') return 0
+  const num = parseFloat(cleaned)
   return Number.isFinite(num) ? num : 0
+}
+
+function getNumericValue(row) {
+  if (!row || typeof row !== 'object') return 0
+  if (typeof row._resolvedValue === 'number' && row._resolvedValue > 0) {
+    return row._resolvedValue
+  }
+
+  const priorityKeys = [
+    'awarded_value',
+    'awarded_value_etb',
+    'won_value',
+    'won_value_etb',
+    'signed_value',
+    'signed_value_etb',
+    'final_value',
+    'final_value_etb',
+    'contract_value',
+    'contract_value_etb',
+    'deal_value',
+    'deal_value_etb',
+    'proposal_value',
+    'proposal_value_etb',
+    'financial_value',
+    'financial_value_etb',
+    'financial_offer',
+    'financial_amount',
+    'bid_value',
+    'bid_amount',
+    'estimated_value',
+    'estimated_value_etb',
+    'est_value',
+    'est_value_etb',
+    'value_etb',
+    'amount_etb',
+    'budget_etb',
+    'budget',
+    'total_value',
+    'total_amount',
+    'fee_amount',
+    'proposed_fee',
+    'value',
+    'amount',
+    'price',
+  ]
+
+  for (const key of priorityKeys) {
+    if (Object.prototype.hasOwnProperty.call(row, key)) {
+      const n = parseNumberSafe(row[key])
+      if (n > 0) return n
+    }
+  }
+
+  // Dynamic fallback for any custom numeric money column in Supabase
+  const includeRe = /(value|amount|budget|price|fee|offer|revenue|etb|birr|worth|contract)/i
+  const excludeRe =
+    /(id|pct|percent|prob|score|count|day|date|time|year|code|ref|name|title|status|stage|note|link|url|file|email|phone|type|source|currency|sbu|owner|lead|by|at)$/i
+
+  for (const [key, val] of Object.entries(row)) {
+    if (key.startsWith('_')) continue
+    if (includeRe.test(key) && !excludeRe.test(key)) {
+      const n = parseNumberSafe(val)
+      if (n > 0) return n
+    }
+  }
+
+  return 0
+}
+
+function getStageText(deal) {
+  return [
+    deal?.stage,
+    deal?.pipeline_stage,
+    deal?.current_stage,
+    deal?.status,
+    deal?.proposal_status,
+    deal?.bid_status,
+    deal?.outcome,
+    deal?.result,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
 }
 
 function formatEtbShort(amount) {
   const num = Number(amount) || 0
-  if (num >= 1_000_000) return `ETB ${(num / 1_000_000).toFixed(2)}M`
-  if (num >= 1_000) return `ETB ${(num / 1_000).toFixed(0)}K`
+  if (Math.abs(num) >= 1_000_000) return `ETB ${(num / 1_000_000).toFixed(2)}M`
+  if (Math.abs(num) >= 1_000) return `ETB ${(num / 1_000).toFixed(0)}K`
   return `ETB ${num.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
 }
 
@@ -75,14 +159,29 @@ function formatEtbFull(amount) {
 }
 
 function getDealCategory(deal) {
-  const combined = `${deal.stage || ''} ${deal.status || ''}`.toLowerCase()
-  if (combined.includes('cancel') || combined.includes('withdraw') || combined.includes('no-go')) {
+  const combined = getStageText(deal)
+  if (
+    combined.includes('cancel') ||
+    combined.includes('withdraw') ||
+    combined.includes('no-go') ||
+    combined.includes('no go')
+  ) {
     return 'cancelled'
   }
-  if (combined.includes('lost') || combined.includes('reject') || combined.includes('unsuccessful')) {
+  if (
+    combined.includes('lost') ||
+    combined.includes('reject') ||
+    combined.includes('unsuccessful') ||
+    combined.includes('declined')
+  ) {
     return 'lost'
   }
-  if (combined.includes('won') || combined.includes('signed') || combined.includes('awarded')) {
+  if (
+    combined.includes('won') ||
+    combined.includes('signed') ||
+    combined.includes('awarded') ||
+    combined.includes('contracted')
+  ) {
     return 'won'
   }
   return 'active'
@@ -90,14 +189,31 @@ function getDealCategory(deal) {
 
 function mapStageBucket(deal, category) {
   if (category === 'won') return 's5'
-  const s = `${deal.stage || ''} ${deal.status || ''}`.toLowerCase()
-  if (s.includes('shortlist') || s.includes('negotiat') || s.includes('final') || s.includes('4.')) {
+  const s = getStageText(deal)
+  if (
+    s.includes('shortlist') ||
+    s.includes('negotiat') ||
+    s.includes('final') ||
+    s.includes('4.')
+  ) {
     return 's4'
   }
-  if (s.includes('submit') || s.includes('review') || s.includes('evaluat') || s.includes('3.')) {
+  if (
+    s.includes('submit') ||
+    s.includes('review') ||
+    s.includes('evaluat') ||
+    s.includes('awaiting') ||
+    s.includes('3.')
+  ) {
     return 's3'
   }
-  if (s.includes('draft') || s.includes('prep') || s.includes('technical') || s.includes('2.')) {
+  if (
+    s.includes('draft') ||
+    s.includes('prep') ||
+    s.includes('writing') ||
+    s.includes('in progress') ||
+    s.includes('2.')
+  ) {
     return 's2'
   }
   return 's1'
@@ -142,10 +258,15 @@ function loadSavedQuotas() {
   }
 }
 
-export default function SummaryDashboard({ onNavigateTab }) {
+export default function SummaryDashboard({
+  onNavigateTab,
+  selectedSbu = 'ALL',
+  onSelectSbu,
+}) {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [period, setPeriod] = useState('FY')
+  const [chartMode, setChartMode] = useState('ETB') // 'ETB' | 'PCT'
 
   const [opportunities, setOpportunities] = useState([])
   const [proposals, setProposals] = useState([])
@@ -161,8 +282,8 @@ export default function SummaryDashboard({ onNavigateTab }) {
   const [savingQuotas, setSavingQuotas] = useState(false)
   const [showBriefingModal, setShowBriefingModal] = useState(false)
 
-  // Liquid leading/trailing pill for Full Year / Q1–Q4 switcher
   const periodMotion = useLiquidIndicator(period, [loading], { radius: 7 })
+  const chartModeMotion = useLiquidIndicator(chartMode, [loading], { radius: 6 })
 
   useEffect(() => {
     fetchAllCommandData(false)
@@ -213,16 +334,24 @@ export default function SummaryDashboard({ onNavigateTab }) {
     setRefreshing(false)
   }
 
+  // Merge opportunities & proposals while preserving highest valid ETB value and final outcome
   const unifiedDeals = useMemo(() => {
     const cleanOpp = opportunities
       .filter((o) => !o.is_deleted)
-      .map((o) => ({ ...o, _src: 'opportunities' }))
+      .map((o) => ({ ...o, _src: 'opportunities', _resolvedValue: getNumericValue(o) }))
     const cleanProp = proposals
       .filter((p) => !p.is_deleted)
-      .map((p) => ({ ...p, _src: 'proposals' }))
+      .map((p) => ({ ...p, _src: 'proposals', _resolvedValue: getNumericValue(p) }))
 
-    const seen = new Set()
-    const merged = []
+    const byKey = new Map()
+    const standalone = []
+
+    const rankCat = (cat) => {
+      if (cat === 'won') return 4
+      if (cat === 'lost') return 3
+      if (cat === 'cancelled') return 2
+      return 1
+    }
 
     for (const item of [...cleanProp, ...cleanOpp]) {
       const client = (
@@ -236,11 +365,36 @@ export default function SummaryDashboard({ onNavigateTab }) {
         .trim()
       const title = (item.opportunity_title || item.title || '').toLowerCase().trim()
       const key = `${client}::${title}`
-      if (key !== '::' && seen.has(key)) continue
-      if (key !== '::') seen.add(key)
-      merged.push(item)
+
+      if (key === '::') {
+        standalone.push(item)
+        continue
+      }
+
+      if (!byKey.has(key)) {
+        byKey.set(key, item)
+      } else {
+        const existing = byKey.get(key)
+        const existingVal = existing._resolvedValue || 0
+        const nextVal = item._resolvedValue || 0
+        const existingCat = getDealCategory(existing)
+        const nextCat = getDealCategory(item)
+        const keepNextStage = rankCat(nextCat) > rankCat(existingCat)
+
+        byKey.set(key, {
+          ...existing,
+          ...(nextVal > existingVal ? item : {}),
+          _resolvedValue: Math.max(existingVal, nextVal),
+          stage: keepNextStage ? item.stage : existing.stage,
+          status: keepNextStage ? item.status : existing.status,
+          proposal_status: keepNextStage
+            ? item.proposal_status || existing.proposal_status
+            : existing.proposal_status || item.proposal_status,
+        })
+      }
     }
-    return merged
+
+    return [...Array.from(byKey.values()), ...standalone]
   }, [opportunities, proposals])
 
   const periodMeta = useMemo(
@@ -248,15 +402,36 @@ export default function SummaryDashboard({ onNavigateTab }) {
     [period]
   )
 
+  const activeSbuFilter =
+    selectedSbu && selectedSbu !== 'ALL' ? normalizeSbuCode(selectedSbu) : 'ALL'
+
   const metrics = useMemo(() => {
-    const scopedDeals = unifiedDeals.filter((d) =>
-      matchesFiscalPeriod(
+    const scopedDeals = unifiedDeals.filter((d) => {
+      const sbuOk = activeSbuFilter === 'ALL' || normalizeSbuCode(d.sbu) === activeSbuFilter
+      const periodOk = matchesFiscalPeriod(
         d.submission_deadline || d.deadline || d.created_at || d.updated_at,
         period
       )
+      return sbuOk && periodOk
+    })
+
+    const scopedProjects = projects.filter(
+      (p) => activeSbuFilter === 'ALL' || normalizeSbuCode(p.sbu) === activeSbuFilter
+    )
+    const scopedLeads = leads.filter(
+      (l) => !l.is_deleted && (activeSbuFilter === 'ALL' || normalizeSbuCode(l.sbu) === activeSbuFilter)
+    )
+    const scopedFollowUps = followUps.filter(
+      (f) => activeSbuFilter === 'ALL' || normalizeSbuCode(f.sbu) === activeSbuFilter
     )
 
-    const annualBaseline = Object.values(sbuQuotas).reduce((s, v) => s + (Number(v) || 0), 0)
+    const quotaSourceCodes =
+      activeSbuFilter === 'ALL' ? SBU_META.map((s) => s.code) : [activeSbuFilter]
+
+    const annualBaseline = quotaSourceCodes.reduce(
+      (sum, code) => sum + (Number(sbuQuotas[code]) || 0),
+      0
+    )
     const periodTarget = annualBaseline * periodMeta.factor
 
     let wonValue = 0
@@ -284,10 +459,30 @@ export default function SummaryDashboard({ onNavigateTab }) {
       return acc
     }, {})
 
-    for (const deal of scopedDeals) {
+    // Always calculate all 4 SBUs for the 4-SBU chart (even when one SBU is highlighted)
+    const periodDealsAllSbus = unifiedDeals.filter((d) =>
+      matchesFiscalPeriod(
+        d.submission_deadline || d.deadline || d.created_at || d.updated_at,
+        period
+      )
+    )
+
+    for (const deal of periodDealsAllSbus) {
       const val = getNumericValue(deal)
       const cat = getDealCategory(deal)
       const sbuCode = normalizeSbuCode(deal.sbu)
+      if (cat === 'won') {
+        sbuMap[sbuCode].won += val
+        sbuMap[sbuCode].deals += 1
+      } else if (cat === 'active') {
+        sbuMap[sbuCode].pipeline += val
+        sbuMap[sbuCode].deals += 1
+      }
+    }
+
+    for (const deal of scopedDeals) {
+      const val = getNumericValue(deal)
+      const cat = getDealCategory(deal)
       const bucketKey = mapStageBucket(deal, cat)
       const defaultProb = funnelMap[bucketKey]?.defaultProb || 30
       const prob = Number(deal.probability) > 0 ? Number(deal.probability) : defaultProb
@@ -298,8 +493,6 @@ export default function SummaryDashboard({ onNavigateTab }) {
         weightedForecast += val
         funnelMap.s5.count += 1
         funnelMap.s5.value += val
-        sbuMap[sbuCode].won += val
-        sbuMap[sbuCode].deals += 1
       } else if (cat === 'lost') {
         lostCount += 1
       } else if (cat === 'cancelled') {
@@ -310,8 +503,6 @@ export default function SummaryDashboard({ onNavigateTab }) {
         weightedForecast += val * (Math.min(prob, 100) / 100)
         funnelMap[bucketKey].count += 1
         funnelMap[bucketKey].value += val
-        sbuMap[sbuCode].pipeline += val
-        sbuMap[sbuCode].deals += 1
 
         const dlDays = daysUntil(deal.submission_deadline || deal.deadline)
         if (dlDays !== null && dlDays <= 7) {
@@ -327,11 +518,11 @@ export default function SummaryDashboard({ onNavigateTab }) {
     const remainingTarget = Math.max(periodTarget - wonValue, 1)
     const coverageRatio = activeValue / remainingTarget
 
-    const pendingSmeal = projects.filter((p) => p.smeal_approval_status !== 'Approved').length
-    const activeProjects = projects.filter(
+    const pendingSmeal = scopedProjects.filter((p) => p.smeal_approval_status !== 'Approved').length
+    const activeProjects = scopedProjects.filter(
       (p) => p.delivery_stage !== '6. Closed & Certified'
     ).length
-    const signedProjectsValue = projects.reduce((s, p) => s + getNumericValue(p), 0)
+    const signedProjectsValue = scopedProjects.reduce((s, p) => s + getNumericValue(p), 0)
 
     const linkedOppIds = new Set(
       projects.map((p) => String(p.source_opportunity_id || '')).filter(Boolean)
@@ -339,7 +530,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
     const linkedPropIds = new Set(
       projects.map((p) => String(p.source_proposal_id || '')).filter(Boolean)
     )
-    const wonAwaitingHandoff = unifiedDeals.filter((d) => {
+    const wonAwaitingHandoff = scopedDeals.filter((d) => {
       if (getDealCategory(d) !== 'won') return false
       if (d._src === 'opportunities' && linkedOppIds.has(String(d.id))) return false
       if (d._src === 'proposals' && linkedPropIds.has(String(d.id))) return false
@@ -351,18 +542,32 @@ export default function SummaryDashboard({ onNavigateTab }) {
       return dLeft !== null && dLeft <= 30
     }).length
 
-    const pendingFollowUps = followUps.filter(
+    const pendingFollowUps = scopedFollowUps.filter(
       (f) => String(f.status || 'Pending').toLowerCase() !== 'completed'
     ).length
 
-    const activeLeadsCount = leads.filter((l) => !l.is_deleted).length
-
     const funnelStages = Object.values(funnelMap)
     const maxFunnelVal = Math.max(...funnelStages.map((f) => f.value), 1)
-    const sbuRows = Object.values(sbuMap)
-    const maxSbuVal = Math.max(
+
+    const sbuRows = Object.values(sbuMap).map((row) => {
+      const q = Math.max(Number(row.quota) || 0, 1)
+      const pipePct = (row.pipeline / q) * 100
+      const wonPct = (row.won / q) * 100
+      return {
+        ...row,
+        pipePct,
+        wonPct,
+        isSelected: activeSbuFilter === row.code,
+      }
+    })
+
+    const maxSbuEtb = Math.max(
       ...sbuRows.flatMap((r) => [r.quota, r.pipeline + r.won]),
       1_000_000
+    )
+    const maxSbuPct = Math.max(
+      100,
+      ...sbuRows.flatMap((r) => [r.pipePct, r.wonPct])
     )
 
     return {
@@ -384,18 +589,30 @@ export default function SummaryDashboard({ onNavigateTab }) {
       urgentDeadlines,
       partnerMouAlerts,
       activeProjects,
-      totalProjects: projects.length,
+      totalProjects: scopedProjects.length,
       signedProjectsValue,
       clientsCount: clients.length,
       partnersCount: partners.length,
       pendingFollowUps,
-      activeLeadsCount,
+      activeLeadsCount: scopedLeads.length,
       funnelStages,
       maxFunnelVal,
       sbuRows,
-      maxSbuVal,
+      maxSbuEtb,
+      maxSbuPct,
     }
-  }, [unifiedDeals, projects, leads, clients, partners, followUps, sbuQuotas, period, periodMeta])
+  }, [
+    unifiedDeals,
+    projects,
+    leads,
+    clients,
+    partners,
+    followUps,
+    sbuQuotas,
+    period,
+    periodMeta,
+    activeSbuFilter,
+  ])
 
   async function handleSaveQuotas(e) {
     e.preventDefault()
@@ -433,7 +650,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `iCapital_Executive_Pipeline_${period}_${new Date().toISOString().split('T')[0]}.csv`
+    link.download = `iCapGrid_Executive_Pipeline_${period}_${new Date().toISOString().split('T')[0]}.csv`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
@@ -456,16 +673,53 @@ export default function SummaryDashboard({ onNavigateTab }) {
           fontSize: 13,
         }}
       >
-        Loading The i-Capital Africa Institute Executive Command Center…
+        Loading iCapGrid CRM Executive Command Center…
       </div>
     )
   }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18, marginBottom: 20 }}>
-      {/* ====================================================================
-          1. HERO EXECUTIVE COMMAND BANNER (DEEP BLUE #253E5E ANCHOR)
-      ==================================================================== */}
+      {/* Active SBU Filter Banner */}
+      {activeSbuFilter !== 'ALL' && (
+        <div
+          className="crm-page-enter"
+          style={{
+            background: BRAND.lightBlueTint,
+            border: `1px solid ${BRAND.lightBlueBorder}`,
+            borderRadius: 10,
+            padding: '9px 16px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 10,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ fontSize: 12, fontWeight: 700, color: BRAND.deepBlue }}>
+            🎯 Filtered to SBU: <span style={{ color: BRAND.lightBlue }}>{activeSbuFilter}</span> —{' '}
+            {SBU_META.find((s) => s.code === activeSbuFilter)?.name}
+          </div>
+          <button
+            type="button"
+            onClick={() => onSelectSbu?.('ALL')}
+            style={{
+              padding: '4px 10px',
+              borderRadius: 6,
+              border: `1px solid ${BRAND.lightBlue}`,
+              background: BRAND.white,
+              color: BRAND.deepBlue,
+              fontSize: 11,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Show All 4 SBUs ✕
+          </button>
+        </div>
+      )}
+
+      {/* 1. HERO EXECUTIVE COMMAND BANNER */}
       <section
         style={{
           background: `linear-gradient(135deg, ${BRAND.deepBlueDark} 0%, ${BRAND.deepBlue} 100%)`,
@@ -479,7 +733,6 @@ export default function SummaryDashboard({ onNavigateTab }) {
           gap: 20,
         }}
       >
-        {/* Top Row: Title & Executive Action Controls */}
         <div
           style={{
             display: 'flex',
@@ -506,7 +759,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
                 • LIVE COMMERCIAL &amp; DELIVERY COMMAND
               </span>
               <span style={{ fontSize: 11.5, color: BRAND.lightBlueBorder, fontWeight: 600 }}>
-                {periodMeta.subtitle}
+                {periodMeta.subtitle} • {activeSbuFilter === 'ALL' ? 'All 4 SBUs' : activeSbuFilter}
               </span>
             </div>
 
@@ -602,7 +855,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
           </div>
         </div>
 
-        {/* Middle Row: 4 Animated Metrics + Liquid Fiscal Period Switcher */}
+        {/* 4 Executive Metrics + Fiscal Period Switcher */}
         <div
           style={{
             display: 'flex',
@@ -663,7 +916,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
             </div>
           </div>
 
-          {/* Fiscal Period Selector with Liquid Clip-Path Pill */}
+          {/* Fiscal Period Selector */}
           <div
             ref={periodMotion.containerRef}
             style={{
@@ -717,7 +970,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
           </div>
         </div>
 
-        {/* Bottom Realization Progress Bar */}
+        {/* Realization Progress Bar */}
         <div>
           <div
             style={{
@@ -730,7 +983,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
             }}
           >
             <div
-              key={`forecast-${period}`}
+              key={`forecast-${period}-${activeSbuFilter}`}
               className="crm-bar-grow-x"
               style={{
                 position: 'absolute',
@@ -744,7 +997,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
               }}
             />
             <div
-              key={`won-${period}`}
+              key={`won-${period}-${activeSbuFilter}`}
               className="crm-bar-grow-x"
               style={{
                 position: 'absolute',
@@ -787,9 +1040,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
         </div>
       </section>
 
-      {/* ====================================================================
-          2. FIVE CORE EXECUTIVE KPI CARDS (STAGGERED BLUR-TO-SHARP + COUNT-UP)
-      ==================================================================== */}
+      {/* 2. FIVE CORE EXECUTIVE KPI CARDS */}
       <section
         className="crm-stagger-grid"
         style={{
@@ -904,9 +1155,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
         </div>
       </section>
 
-      {/* ====================================================================
-          3. FOUR CLICKABLE GOVERNANCE & ACTION ALERT CARDS
-      ==================================================================== */}
+      {/* 3. FOUR CLICKABLE GOVERNANCE & ACTION ALERT CARDS */}
       <section
         className="crm-stagger-grid"
         style={{
@@ -989,9 +1238,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
         ))}
       </section>
 
-      {/* ====================================================================
-          4. TWO-COLUMN ANALYTICS: STAGE FUNNEL + 4-SBU QUOTA VS. PIPELINE
-      ==================================================================== */}
+      {/* 4. TWO-COLUMN ANALYTICS: STAGE FUNNEL + 4-SBU QUOTA VS. PIPELINE */}
       <section
         style={{
           display: 'grid',
@@ -999,7 +1246,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
           gap: 16,
         }}
       >
-        {/* Left: Commercial Pipeline Stage Funnel (Left-to-Right Clip-Path Sweep) */}
+        {/* Left: Commercial Pipeline Stage Funnel */}
         <div
           className="crm-hover-card"
           style={{
@@ -1041,10 +1288,10 @@ export default function SummaryDashboard({ onNavigateTab }) {
             </button>
           </div>
 
-          <div key={`funnel-${period}`} style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
+          <div key={`funnel-${period}-${activeSbuFilter}`} style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
             {metrics.funnelStages.map((stage, idx) => {
               const pct = Math.max(
-                stage.value > 0 ? 4 : 0,
+                stage.value > 0 ? 5 : 0,
                 Math.min(100, (stage.value / metrics.maxFunnelVal) * 100)
               )
               const isWonStage = stage.key === 's5'
@@ -1101,7 +1348,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
           </div>
         </div>
 
-        {/* Right: 4-SBU Target Quota vs. Commercial Pipeline (Wave-Staggered Vertical Bars) */}
+        {/* Right: 4-SBU Target Quota vs. Commercial Pipeline (ETB | % Quota Toggle) */}
         <div
           className="crm-hover-card"
           style={{
@@ -1115,35 +1362,81 @@ export default function SummaryDashboard({ onNavigateTab }) {
             gap: 16,
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
             <div>
               <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
                 4-SBU Target Quota vs. Commercial Pipeline
               </h3>
               <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 2 }}>
-                Values shown in Million ETB (M) for {periodMeta.label}
+                {chartMode === 'PCT'
+                  ? `Pipeline & Signed Won scaled as % of each SBU's ${periodMeta.label} quota`
+                  : `Values shown in Million ETB (M) for ${periodMeta.label}`}
               </div>
             </div>
 
-            <span
+            {/* Segmented Toggle: ETB | % Quota */}
+            <div
+              ref={chartModeMotion.containerRef}
+              role="group"
+              aria-label="4-SBU Chart Unit Toggle"
               style={{
-                fontSize: 10,
-                fontWeight: 700,
-                background: BRAND.lightBlueTint,
-                color: BRAND.lightBlue,
-                border: `1px solid ${BRAND.lightBlueBorder}`,
-                padding: '3px 9px',
-                borderRadius: 999,
-                whiteSpace: 'nowrap',
+                position: 'relative',
+                display: 'inline-flex',
+                background: BRAND.canvas,
+                border: `1px solid ${BRAND.border}`,
+                borderRadius: 8,
+                padding: 3,
+                gap: 2,
               }}
             >
-              MILLION ETB
-            </span>
+              <div
+                ref={chartModeMotion.indicatorRef}
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  opacity: 0,
+                  background: BRAND.lightBlue,
+                  pointerEvents: 'none',
+                  zIndex: 0,
+                  willChange: 'clip-path',
+                }}
+              />
+              {[
+                { id: 'ETB', label: 'ETB' },
+                { id: 'PCT', label: '% Quota' },
+              ].map((m) => {
+                const active = chartMode === m.id
+                return (
+                  <button
+                    key={m.id}
+                    ref={chartModeMotion.registerItem(m.id)}
+                    type="button"
+                    onClick={() => setChartMode(m.id)}
+                    style={{
+                      position: 'relative',
+                      zIndex: 1,
+                      padding: '4px 10px',
+                      borderRadius: 6,
+                      border: 'none',
+                      background: 'transparent',
+                      color: active ? BRAND.white : BRAND.deepBlue,
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {m.label}
+                  </button>
+                )
+              })}
+            </div>
           </div>
 
           {/* 3-Color Grouped Vertical Bar Chart */}
           <div
-            key={`sbu-bars-${period}`}
+            key={`sbu-bars-${period}-${chartMode}-${activeSbuFilter}`}
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(4, 1fr)',
@@ -1157,10 +1450,34 @@ export default function SummaryDashboard({ onNavigateTab }) {
             }}
           >
             {metrics.sbuRows.map((row, idx) => {
-              const quotaH = Math.max(8, Math.round((row.quota / metrics.maxSbuVal) * 145))
-              const pipeH = row.pipeline > 0 ? Math.max(8, Math.round((row.pipeline / metrics.maxSbuVal) * 145)) : 4
-              const wonH = row.won > 0 ? Math.max(8, Math.round((row.won / metrics.maxSbuVal) * 145)) : 4
+              const quotaH =
+                chartMode === 'PCT'
+                  ? Math.max(8, Math.round((100 / metrics.maxSbuPct) * 140))
+                  : Math.max(8, Math.round((row.quota / metrics.maxSbuEtb) * 140))
+
+              const pipeH =
+                chartMode === 'PCT'
+                  ? row.pipePct > 0
+                    ? Math.max(10, Math.round((Math.min(row.pipePct, metrics.maxSbuPct) / metrics.maxSbuPct) * 140))
+                    : 4
+                  : row.pipeline > 0
+                  ? Math.max(8, Math.round((row.pipeline / metrics.maxSbuEtb) * 140))
+                  : 4
+
+              const wonH =
+                chartMode === 'PCT'
+                  ? row.wonPct > 0
+                    ? Math.max(10, Math.round((Math.min(row.wonPct, metrics.maxSbuPct) / metrics.maxSbuPct) * 140))
+                    : 4
+                  : row.won > 0
+                  ? Math.max(8, Math.round((row.won / metrics.maxSbuEtb) * 140))
+                  : 4
+
               const baseDelay = idx * 80
+              const pipeLabel =
+                chartMode === 'PCT' ? `${row.pipePct.toFixed(1)}%` : formatEtbShort(row.pipeline)
+              const wonLabel =
+                chartMode === 'PCT' ? `${row.wonPct.toFixed(1)}%` : formatEtbShort(row.won)
 
               return (
                 <div
@@ -1171,21 +1488,38 @@ export default function SummaryDashboard({ onNavigateTab }) {
                     alignItems: 'center',
                     justifyContent: 'flex-end',
                     height: '100%',
+                    opacity: activeSbuFilter !== 'ALL' && !row.isSelected ? 0.45 : 1,
                   }}
                 >
+                  <div
+                    style={{
+                      fontSize: 9.5,
+                      fontWeight: 700,
+                      color: row.won > 0 ? BRAND.orangeDark : BRAND.lightBlue,
+                      marginBottom: 4,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {chartMode === 'PCT'
+                      ? `W:${row.wonPct.toFixed(0)}% P:${row.pipePct.toFixed(0)}%`
+                      : row.won > 0
+                      ? wonLabel
+                      : ''}
+                  </div>
+
                   <div
                     style={{
                       display: 'flex',
                       alignItems: 'flex-end',
                       justifyContent: 'center',
                       gap: 5,
-                      height: 150,
+                      height: 142,
                       width: '100%',
                     }}
                   >
                     <div
                       className="crm-bar-grow-y"
-                      title={`${row.code} Quota: ${formatEtbShort(row.quota)}`}
+                      title={`${row.code} Quota: ${chartMode === 'PCT' ? '100%' : formatEtbShort(row.quota)}`}
                       style={{
                         width: 18,
                         height: quotaH,
@@ -1196,7 +1530,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
                     />
                     <div
                       className="crm-bar-grow-y"
-                      title={`${row.code} Active Pipeline: ${formatEtbShort(row.pipeline)}`}
+                      title={`${row.code} Active Pipeline: ${pipeLabel} (${formatEtbShort(row.pipeline)})`}
                       style={{
                         width: 18,
                         height: pipeH,
@@ -1207,7 +1541,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
                     />
                     <div
                       className="crm-bar-grow-y"
-                      title={`${row.code} Signed Won: ${formatEtbShort(row.won)}`}
+                      title={`${row.code} Signed Won: ${wonLabel} (${formatEtbShort(row.won)})`}
                       style={{
                         width: 18,
                         height: wonH,
@@ -1221,14 +1555,15 @@ export default function SummaryDashboard({ onNavigateTab }) {
                     {row.code}
                   </div>
                   <div style={{ fontSize: 10, color: BRAND.textMuted }}>
-                    {(row.quota / 1_000_000).toFixed(1)}M goal
+                    {chartMode === 'PCT'
+                      ? '100% quota'
+                      : `${(row.quota / 1_000_000).toFixed(1)}M goal`}
                   </div>
                 </div>
               )
             })}
           </div>
 
-          {/* Chart Legend + Compact Summary Strip */}
           <div
             style={{
               display: 'flex',
@@ -1244,7 +1579,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ width: 10, height: 10, borderRadius: 2, background: BRAND.deepBlue }} />
-                Target Quota
+                {chartMode === 'PCT' ? 'Quota (100%)' : 'Target Quota'}
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ width: 10, height: 10, borderRadius: 2, background: BRAND.lightBlue }} />
@@ -1263,9 +1598,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
         </div>
       </section>
 
-      {/* ====================================================================
-          MODAL 1: SBU REVENUE QUOTAS EDITOR (PROTECTED)
-      ==================================================================== */}
+      {/* MODAL 1: SBU REVENUE QUOTAS EDITOR */}
       {showQuotaModal && (
         <div
           className="crm-modal-backdrop"
@@ -1391,9 +1724,7 @@ export default function SummaryDashboard({ onNavigateTab }) {
         </div>
       )}
 
-      {/* ====================================================================
-          MODAL 2: BOARD BRIEFING PDF REPORT (3-COLOR PRINTABLE)
-      ==================================================================== */}
+      {/* MODAL 2: BOARD BRIEFING PDF REPORT */}
       {showBriefingModal && (
         <div
           className="crm-modal-backdrop"

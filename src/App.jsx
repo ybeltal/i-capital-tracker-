@@ -39,6 +39,14 @@ const TABS = [
   { id: 'queue', label: 'Follow-up Queue', icon: '⏰' },
 ]
 
+const SBU_QUICK_FILTERS = [
+  { id: 'ALL', label: 'All' },
+  { id: 'INST', label: 'INST' },
+  { id: 'IIP', label: 'IIP' },
+  { id: 'DAS', label: 'DAS' },
+  { id: 'CBS', label: 'CBS' },
+]
+
 export default function App() {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
@@ -46,6 +54,7 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState('dashboard')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [selectedSbu, setSelectedSbu] = useState('ALL')
   const [previewRole, setPreviewRole] = useState('')
   const [refreshVersion, setRefreshVersion] = useState(0)
   const [globalToast, setGlobalToast] = useState('')
@@ -183,6 +192,7 @@ export default function App() {
     setSession(null)
     setProfile(null)
     setPreviewRole('')
+    setSelectedSbu('ALL')
     setActiveTab('dashboard')
   }
 
@@ -211,7 +221,7 @@ export default function App() {
       >
         <div style={{ fontSize: 32, marginBottom: 12, color: BRAND.orange }}>⚡</div>
         <div style={{ fontSize: 18, fontWeight: 700, color: BRAND.white, fontFamily: BRAND.fontHeading }}>
-          THE i-CAPITAL AFRICA INSTITUTE
+          iCapGrid CRM • THE i-CAPITAL AFRICA INSTITUTE
         </div>
         <div style={{ fontSize: 12, marginTop: 4, color: BRAND.lightBlueBorder }}>
           Authenticating institutional session…
@@ -298,12 +308,12 @@ export default function App() {
                     border: `1px solid ${BRAND.orange}`,
                   }}
                 >
-                  • LIVE GOVERNANCE GATEWAY
+                  • iCapGrid GOVERNANCE GATEWAY
                 </span>
               </div>
 
               <h2 style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.25, margin: '0 0 10px 0', fontFamily: BRAND.fontHeading }}>
-                The i-Capital Africa Institute CRM
+                iCapGrid CRM — The i-Capital Africa Institute
               </h2>
               <p style={{ fontSize: 13, color: BRAND.lightBlueTint, lineHeight: 1.55, margin: '0 0 28px 0' }}>
                 Multi-SBU commercial pipeline tracking, post-win project delivery governance, and SMEAL reporting for The Firm (icapitalafrica.org).
@@ -531,9 +541,10 @@ export default function App() {
         }}
       >
         <div>
+          {/* Top Brand Block */}
           <div
             style={{
-              padding: sidebarCollapsed ? '14px 10px' : '16px 16px 14px 16px',
+              padding: sidebarCollapsed ? '14px 10px' : '15px 16px 13px 16px',
               borderBottom: '1px solid rgba(74, 125, 188, 0.28)',
               display: 'flex',
               alignItems: 'center',
@@ -566,7 +577,7 @@ export default function App() {
                 <div style={{ minWidth: 0 }}>
                   <div
                     style={{
-                      fontSize: 13,
+                      fontSize: 13.5,
                       fontWeight: 700,
                       letterSpacing: '0.5px',
                       fontFamily: BRAND.fontHeading,
@@ -575,7 +586,7 @@ export default function App() {
                       textOverflow: 'ellipsis',
                     }}
                   >
-                    THE i-CAPITAL CRM
+                    iCapGrid CRM
                   </div>
                   <div style={{ fontSize: 9.5, color: BRAND.lightBlueBorder }}>
                     icapitalafrica.org
@@ -608,8 +619,9 @@ export default function App() {
             </button>
           </div>
 
+          {/* Role Badge Strip */}
           {!sidebarCollapsed && (
-            <div style={{ padding: '12px 16px 6px 16px' }}>
+            <div style={{ padding: '10px 16px 4px 16px' }}>
               <span
                 style={{
                   display: 'inline-block',
@@ -634,10 +646,10 @@ export default function App() {
             ref={sidebarMotion.containerRef}
             style={{
               position: 'relative',
-              padding: '10px 8px',
+              padding: '8px 8px 10px 8px',
               display: 'flex',
               flexDirection: 'column',
-              gap: 4,
+              gap: 3,
             }}
           >
             <div
@@ -661,7 +673,7 @@ export default function App() {
                   fontWeight: 700,
                   letterSpacing: '0.8px',
                   color: BRAND.lightBlueBorder,
-                  padding: '4px 10px 6px 10px',
+                  padding: '2px 10px 5px 10px',
                   textTransform: 'uppercase',
                   position: 'relative',
                   zIndex: 1,
@@ -684,7 +696,7 @@ export default function App() {
                   onClick={() => setActiveTab(tab.id)}
                   style={{
                     width: '100%',
-                    padding: sidebarCollapsed ? '11px 0' : '10px 12px 10px 14px',
+                    padding: sidebarCollapsed ? '10px 0' : '9px 12px 9px 14px',
                     border: 'none',
                     borderRadius: 8,
                     background: 'transparent',
@@ -732,12 +744,86 @@ export default function App() {
               )
             })}
           </nav>
+
+          {/* SBU Quick Filter Widget (Expanded Sidebar Only) */}
+          {!sidebarCollapsed && (
+            <div
+              style={{
+                margin: '4px 12px 12px 12px',
+                padding: '11px 12px',
+                borderRadius: 10,
+                background: 'rgba(26, 45, 69, 0.55)',
+                border: '1px solid rgba(74, 125, 188, 0.35)',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  fontSize: 9.5,
+                  fontWeight: 700,
+                  letterSpacing: '0.7px',
+                  color: BRAND.lightBlueBorder,
+                  textTransform: 'uppercase',
+                  marginBottom: 8,
+                }}
+              >
+                <span>SBU Quick Filter</span>
+                {selectedSbu !== 'ALL' && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSbu('ALL')}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: BRAND.orange,
+                      fontSize: 9.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      padding: 0,
+                    }}
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                {SBU_QUICK_FILTERS.map((sbu) => {
+                  const active = selectedSbu === sbu.id
+                  return (
+                    <button
+                      key={sbu.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSbu(sbu.id)
+                        if (activeTab !== 'dashboard') setActiveTab('dashboard')
+                      }}
+                      style={{
+                        padding: '4px 8px',
+                        borderRadius: 6,
+                        border: active ? `1px solid ${BRAND.orange}` : '1px solid rgba(74, 125, 188, 0.35)',
+                        background: active ? BRAND.orange : 'rgba(74, 125, 188, 0.14)',
+                        color: BRAND.white,
+                        fontSize: 10.5,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {sbu.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Bottom Governance & Help Controls */}
+        {/* Bottom Governance, Help & Developer Credit */}
         <div
           style={{
-            padding: sidebarCollapsed ? '12px 8px' : '12px 12px 16px 12px',
+            padding: sidebarCollapsed ? '12px 8px' : '12px 12px 14px 12px',
             borderTop: '1px solid rgba(74, 125, 188, 0.28)',
             display: 'flex',
             flexDirection: 'column',
@@ -751,7 +837,7 @@ export default function App() {
                 fontWeight: 700,
                 letterSpacing: '0.8px',
                 color: BRAND.lightBlueBorder,
-                padding: '0 4px 4px 4px',
+                padding: '0 4px 2px 4px',
                 textTransform: 'uppercase',
               }}
             >
@@ -765,7 +851,7 @@ export default function App() {
             onClick={() => setShowTour(true)}
             style={{
               width: '100%',
-              padding: sidebarCollapsed ? '8px 0' : '8px 10px',
+              padding: sidebarCollapsed ? '8px 0' : '7px 10px',
               backgroundColor: 'rgba(74, 125, 188, 0.22)',
               color: BRAND.white,
               border: `1px solid ${BRAND.lightBlue}`,
@@ -789,7 +875,7 @@ export default function App() {
             onClick={() => setShowUserGuide(true)}
             style={{
               width: '100%',
-              padding: sidebarCollapsed ? '8px 0' : '8px 10px',
+              padding: sidebarCollapsed ? '8px 0' : '7px 10px',
               backgroundColor: BRAND.lightBlue,
               color: BRAND.white,
               border: 'none',
@@ -814,7 +900,7 @@ export default function App() {
               onClick={() => setShowRoleManager(true)}
               style={{
                 width: '100%',
-                padding: sidebarCollapsed ? '8px 0' : '8px 10px',
+                padding: sidebarCollapsed ? '8px 0' : '7px 10px',
                 backgroundColor: BRAND.orange,
                 color: BRAND.white,
                 border: 'none',
@@ -831,6 +917,21 @@ export default function App() {
               <span>🛡️</span>
               {!sidebarCollapsed && <span>Manage Roles</span>}
             </button>
+          )}
+
+          {!sidebarCollapsed && (
+            <div
+              style={{
+                marginTop: 6,
+                paddingTop: 8,
+                borderTop: '1px solid rgba(74, 125, 188, 0.22)',
+                fontSize: 10,
+                color: BRAND.lightBlueBorder,
+                textAlign: 'center',
+              }}
+            >
+              Developed by Ybeltal Semagn
+            </div>
           )}
         </div>
       </aside>
@@ -983,11 +1084,12 @@ export default function App() {
           </div>
         )}
 
+        {/* Single-Row Welcome & Quick Action Bar */}
         <section
           style={{
             background: BRAND.white,
             borderBottom: `1px solid ${BRAND.border}`,
-            padding: '12px 24px',
+            padding: '10px 24px',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -995,18 +1097,13 @@ export default function App() {
             gap: 12,
           }}
         >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 15, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
-                Welcome back, {profile?.full_name || profile?.email?.split('@')[0]}
-              </span>
-              <span style={{ fontSize: 11, color: BRAND.lightBlue, fontWeight: 700 }}>
-                Developed by Ybeltal Semagn
-              </span>
-            </div>
-            <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 2 }}>
-              The i-Capital Africa Institute • Commercial Governance &amp; Revenue Operations Platform
-            </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 15, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+              Welcome back, {profile?.full_name || profile?.email?.split('@')[0]}
+            </span>
+            <span style={{ fontSize: 11.5, color: BRAND.textMuted }}>
+              • The i-Capital Africa Institute
+            </span>
           </div>
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -1014,7 +1111,7 @@ export default function App() {
               type="button"
               onClick={() => setShowAiParserModal(true)}
               style={{
-                padding: '7px 13px',
+                padding: '6px 12px',
                 background: BRAND.lightBlue,
                 color: BRAND.white,
                 border: 'none',
@@ -1034,7 +1131,7 @@ export default function App() {
               type="button"
               onClick={() => setShowNewProposalModal(true)}
               style={{
-                padding: '7px 13px',
+                padding: '6px 12px',
                 background: BRAND.orange,
                 color: BRAND.white,
                 border: 'none',
@@ -1051,7 +1148,7 @@ export default function App() {
               type="button"
               onClick={() => setShowNewLeadModal(true)}
               style={{
-                padding: '7px 13px',
+                padding: '6px 12px',
                 background: BRAND.white,
                 color: BRAND.deepBlue,
                 border: `1px solid ${BRAND.lightBlueBorder}`,
@@ -1068,7 +1165,7 @@ export default function App() {
               type="button"
               onClick={() => setShowNewClientModal(true)}
               style={{
-                padding: '7px 13px',
+                padding: '6px 12px',
                 background: BRAND.white,
                 color: BRAND.deepBlue,
                 border: `1px solid ${BRAND.lightBlueBorder}`,
@@ -1083,12 +1180,16 @@ export default function App() {
           </div>
         </section>
 
-        <main style={{ padding: '22px 24px', width: '100%', maxWidth: 1440, margin: '0 auto' }}>
+        <main style={{ padding: '20px 24px', width: '100%', maxWidth: 1440, margin: '0 auto' }}>
           <div key={activeTab} className="crm-page-enter">
             {activeTab === 'dashboard' && (
-              <div key={`dash-${refreshVersion}`}>
-                <SummaryDashboard onNavigateTab={(tab) => setActiveTab(tab)} />
-                <WinRateVelocityPanel />
+              <div key={`dash-${refreshVersion}-${selectedSbu}`}>
+                <SummaryDashboard
+                  onNavigateTab={(tab) => setActiveTab(tab)}
+                  selectedSbu={selectedSbu}
+                  onSelectSbu={setSelectedSbu}
+                />
+                <WinRateVelocityPanel selectedSbu={selectedSbu} />
               </div>
             )}
 

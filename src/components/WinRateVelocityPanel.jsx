@@ -1,451 +1,333 @@
 /**
- * THE i-CAPITAL AFRICA INSTITUTE — EXECUTIVE DASHBOARD MODULE
- * Feature #2: True Decision-Based Win-Rate & Stage Velocity Analytics
+ * THE i-CAPITAL AFRICA INSTITUTE — TRUE DECISION-BASED WIN RATE & STAGE VELOCITY
+ * iCapGrid CRM • Strict 3-Color Brand Identity (#253E5E, #4A7DBC, #F78019).
+ * Separates pending "Under Review" submissions from concluded decisions (Won + Lost).
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { supabaseAuthClient } from '../utils/sessionSecurity';
+import React, { useState, useEffect, useMemo } from 'react'
+import { supabase } from '../supabase'
+import { BRAND } from '../brandTheme'
+import { AnimatedNumber } from '../motion'
 
-const STYLES = `
-  .icap-analytics-wrap {
-    margin-top: 24px;
-    background-color: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    padding: 24px;
-    box-shadow: 0 4px 16px rgba(37, 62, 94, 0.06);
-    font-family: 'Century Gothic', 'Plus Jakarta Sans', -apple-system, sans-serif;
-    color: #1e293b;
-  }
-  .icap-analytics-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid #f1f5f9;
-    margin-bottom: 20px;
-  }
-  .icap-analytics-title {
-    font-size: 17px;
-    font-weight: 800;
-    color: #253E5E;
-    margin: 0;
-  }
-  .icap-analytics-sub {
-    font-size: 12.5px;
-    color: #64748b;
-    margin: 3px 0 0 0;
-  }
-  .icap-kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 14px;
-    margin-bottom: 22px;
-  }
-  .icap-kpi-box {
-    background-color: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 16px;
-  }
-  .icap-kpi-label {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #64748b;
-    margin-bottom: 6px;
-  }
-  .icap-kpi-num {
-    font-size: 26px;
-    font-weight: 800;
-    color: #253E5E;
-    line-height: 1.1;
-  }
-  .icap-kpi-foot {
-    font-size: 11.5px;
-    color: #64748b;
-    margin-top: 6px;
-  }
-  .icap-split-panels {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-  @media (min-width: 960px) {
-    .icap-split-panels {
-      grid-template-columns: 1.35fr 1fr;
-    }
-  }
-  .icap-panel-card {
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 18px;
-    background-color: #ffffff;
-  }
-  .icap-panel-heading {
-    font-size: 13.5px;
-    font-weight: 800;
-    color: #253E5E;
-    margin: 0 0 12px 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .icap-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12.5px;
-  }
-  .icap-table th {
-    text-align: left;
-    padding: 9px 10px;
-    background-color: #f1f5f9;
-    color: #253E5E;
-    font-weight: 700;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-  .icap-table td {
-    padding: 10px;
-    border-bottom: 1px solid #f1f5f9;
-    color: #334155;
-  }
-  .icap-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
-  }
-  .icap-stalled-item {
-    padding: 10px 12px;
-    border-radius: 10px;
-    background-color: #fff7ed;
-    border: 1px solid #fed7aa;
-    margin-bottom: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-`;
-
-function normalizeSbu(raw) {
-  const val = String(raw || '').toLowerCase();
-  if (val.includes('inst')) return 'INST';
-  if (val.includes('cbs') || val.includes('cross')) return 'CBS';
-  if (val.includes('iip') || val.includes('invest')) return 'IIP';
-  if (val.includes('das') || val.includes('digital') || val.includes('ai')) return 'DAS';
-  return 'INST';
+function normalizeSbuCode(raw) {
+  const s = String(raw || '').toLowerCase().trim()
+  if (!s || s === 'all') return 'INST'
+  if (s === 'iip' || s.includes('invest')) return 'IIP'
+  if (s === 'das' || s.includes('digital') || s.includes('ai')) return 'DAS'
+  if (s === 'cbs' || s.includes('cross')) return 'CBS'
+  return 'INST'
 }
 
-function classifyOutcome(deal) {
-  const stage = String(deal.stage || '').toLowerCase();
-  const status = String(deal.status || '').toLowerCase();
-  const combined = `${stage} ${status}`;
-
-  if (combined.includes('won') || combined.includes('signed') || combined.includes('completed')) {
-    return 'WON';
-  }
-  if (combined.includes('lost') || combined.includes('rejected') || combined.includes('cancel') || combined.includes('no-go')) {
-    return 'LOST';
-  }
-  if (combined.includes('review') || combined.includes('submitted') || combined.includes('defense')) {
-    return 'UNDER_REVIEW';
-  }
-  return 'ACTIVE_TOR';
+function getStageText(deal) {
+  return [
+    deal?.stage,
+    deal?.pipeline_stage,
+    deal?.current_stage,
+    deal?.status,
+    deal?.proposal_status,
+    deal?.bid_status,
+    deal?.outcome,
+    deal?.result,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
 }
 
-export default function WinRateVelocityPanel({ deals: externalDeals = null }) {
-  const [deals, setDeals] = useState(externalDeals || []);
-  const [loading, setLoading] = useState(!externalDeals);
+function classifyDeal(deal) {
+  const combined = getStageText(deal)
+  if (
+    combined.includes('cancel') ||
+    combined.includes('withdraw') ||
+    combined.includes('no-go') ||
+    combined.includes('no go')
+  ) {
+    return 'cancelled'
+  }
+  if (
+    combined.includes('lost') ||
+    combined.includes('reject') ||
+    combined.includes('unsuccessful') ||
+    combined.includes('declined')
+  ) {
+    return 'lost'
+  }
+  if (
+    combined.includes('won') ||
+    combined.includes('signed') ||
+    combined.includes('awarded') ||
+    combined.includes('contracted')
+  ) {
+    return 'won'
+  }
+  if (
+    combined.includes('submit') ||
+    combined.includes('review') ||
+    combined.includes('evaluat') ||
+    combined.includes('awaiting') ||
+    combined.includes('3.')
+  ) {
+    return 'under_review'
+  }
+  return 'active_prep'
+}
+
+export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
+  const [deals, setDeals] = useState([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (externalDeals) {
-      setDeals(externalDeals);
-      setLoading(false);
-      return;
-    }
+    let mounted = true
+    async function load() {
+      const [oppRes, propRes] = await Promise.allSettled([
+        supabase.from('opportunities').select('*'),
+        supabase.from('proposals').select('*'),
+      ])
+      if (!mounted) return
 
-    let active = true;
-    async function fetchDeals() {
-      setLoading(true);
-      const [oppRes, propRes] = await Promise.all([
-        supabaseAuthClient.from('opportunities').select('*'),
-        supabaseAuthClient.from('proposals').select('*'),
-      ]);
+      const opps =
+        oppRes.status === 'fulfilled' && Array.isArray(oppRes.value?.data)
+          ? oppRes.value.data.filter((d) => !d.is_deleted)
+          : []
+      const props =
+        propRes.status === 'fulfilled' && Array.isArray(propRes.value?.data)
+          ? propRes.value.data.filter((d) => !d.is_deleted)
+          : []
 
-      const opps = oppRes.data || [];
-      const props = propRes.data || [];
-      const merged = opps.length >= props.length ? [...opps, ...props] : [...props, ...opps];
+      const rank = (cat) => {
+        if (cat === 'won') return 5
+        if (cat === 'lost') return 4
+        if (cat === 'cancelled') return 3
+        if (cat === 'under_review') return 2
+        return 1
+      }
 
-      // Deduplicate by title + client_organization if mirrored
-      const seen = new Set();
-      const uniqueDeals = merged.filter((item) => {
-        const key = `${(item.title || item.opportunity_title || '').toLowerCase()}::${(
+      const byKey = new Map()
+      const standalone = []
+
+      for (const item of [...props, ...opps]) {
+        const client = (
           item.client_organization ||
           item.organization ||
+          item.client_name ||
+          item.client ||
           ''
-        ).toLowerCase()}`;
-        if (key !== '::' && seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
+        )
+          .toLowerCase()
+          .trim()
+        const title = (item.opportunity_title || item.title || '').toLowerCase().trim()
+        const key = `${client}::${title}`
 
-      if (active) {
-        setDeals(uniqueDeals);
-        setLoading(false);
+        if (key === '::') {
+          standalone.push(item)
+          continue
+        }
+
+        if (!byKey.has(key)) {
+          byKey.set(key, item)
+        } else {
+          const existing = byKey.get(key)
+          if (rank(classifyDeal(item)) > rank(classifyDeal(existing))) {
+            byKey.set(key, item)
+          }
+        }
+      }
+
+      setDeals([...Array.from(byKey.values()), ...standalone])
+      setLoading(false)
+    }
+    load()
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  const activeSbuFilter =
+    selectedSbu && selectedSbu !== 'ALL' ? normalizeSbuCode(selectedSbu) : 'ALL'
+
+  const stats = useMemo(() => {
+    let won = 0
+    let lost = 0
+    let cancelled = 0
+    let underReview = 0
+    let activePrep = 0
+    let dwellSum = 0
+    let dwellCount = 0
+
+    const scoped = deals.filter(
+      (d) => activeSbuFilter === 'ALL' || normalizeSbuCode(d.sbu) === activeSbuFilter
+    )
+
+    const now = Date.now()
+    for (const d of scoped) {
+      const cat = classifyDeal(d)
+      if (cat === 'won') won += 1
+      else if (cat === 'lost') lost += 1
+      else if (cat === 'cancelled') cancelled += 1
+      else if (cat === 'under_review') underReview += 1
+      else activePrep += 1
+
+      if (cat === 'active_prep' || cat === 'under_review') {
+        const refDate = d.updated_at || d.created_at
+        if (refDate) {
+          const dt = new Date(refDate).getTime()
+          if (!Number.isNaN(dt)) {
+            const days = Math.max(1, Math.round((now - dt) / (1000 * 60 * 60 * 24)))
+            dwellSum += days
+            dwellCount += 1
+          }
+        }
       }
     }
 
-    fetchDeals();
-    return () => {
-      active = false;
-    };
-  }, [externalDeals]);
-
-  const metrics = useMemo(() => {
-    const now = Date.now();
-    const sbuMap = {
-      INST: { code: 'INST', name: 'The Institute', won: 0, lost: 0, review: 0, tor: 0, daysList: [] },
-      CBS: { code: 'CBS', name: 'Cross Border Solutions', won: 0, lost: 0, review: 0, tor: 0, daysList: [] },
-      IIP: { code: 'IIP', name: 'Investment Partners', won: 0, lost: 0, review: 0, tor: 0, daysList: [] },
-      DAS: { code: 'DAS', name: 'Digital & AI Solutions', won: 0, lost: 0, review: 0, tor: 0, daysList: [] },
-    };
-
-    let totalWon = 0;
-    let totalLost = 0;
-    let totalUnderReview = 0;
-    let totalActiveTor = 0;
-    const allOpenDays = [];
-    const stalledDeals = [];
-
-    deals.forEach((deal) => {
-      const sbu = normalizeSbu(deal.sbu);
-      const outcome = classifyOutcome(deal);
-      const refDate = new Date(deal.stage_updated_at || deal.updated_at || deal.created_at || now).getTime();
-      const daysInStage = Math.max(0, Math.floor((now - refDate) / (1000 * 60 * 60 * 24)));
-
-      if (outcome === 'WON') {
-        totalWon += 1;
-        sbuMap[sbu].won += 1;
-      } else if (outcome === 'LOST') {
-        totalLost += 1;
-        sbuMap[sbu].lost += 1;
-      } else if (outcome === 'UNDER_REVIEW') {
-        totalUnderReview += 1;
-        sbuMap[sbu].review += 1;
-        sbuMap[sbu].daysList.push(daysInStage);
-        allOpenDays.push(daysInStage);
-      } else {
-        totalActiveTor += 1;
-        sbuMap[sbu].tor += 1;
-        sbuMap[sbu].daysList.push(daysInStage);
-        allOpenDays.push(daysInStage);
-      }
-
-      if ((outcome === 'UNDER_REVIEW' || outcome === 'ACTIVE_TOR') && daysInStage >= 14) {
-        stalledDeals.push({
-          id: deal.id,
-          title: deal.opportunity_title || deal.title || 'Untitled Mandate',
-          client: deal.client_organization || deal.organization || deal.client_name || 'Institutional Client',
-          sbu,
-          stage: deal.stage || 'In Pipeline',
-          days: daysInStage,
-        });
-      }
-    });
-
-    const decidedCount = totalWon + totalLost;
-    const trueWinRate = decidedCount > 0 ? Math.round((totalWon / decidedCount) * 100) : 0;
-    const avgVelocityDays =
-      allOpenDays.length > 0
-        ? Math.round(allOpenDays.reduce((a, b) => a + b, 0) / allOpenDays.length)
-        : 0;
-
-    const sbuRows = Object.values(sbuMap).map((row) => {
-      const concluded = row.won + row.lost;
-      const winPct = concluded > 0 ? `${Math.round((row.won / concluded) * 100)}%` : 'Pending';
-      const avgDays =
-        row.daysList.length > 0
-          ? `${Math.round(row.daysList.reduce((a, b) => a + b, 0) / row.daysList.length)}d`
-          : '—';
-      return { ...row, concluded, winPct, avgDays };
-    });
-
-    stalledDeals.sort((a, b) => b.days - a.days);
+    const concluded = won + lost
+    const winRatePct = concluded > 0 ? Math.round((won / concluded) * 100) : 0
+    const avgDwell = dwellCount > 0 ? Math.round(dwellSum / dwellCount) : 0
 
     return {
-      totalWon,
-      totalLost,
-      totalUnderReview,
-      totalActiveTor,
-      decidedCount,
-      trueWinRate,
-      avgVelocityDays,
-      sbuRows,
-      stalledDeals: stalledDeals.slice(0, 5),
-    };
-  }, [deals]);
+      won,
+      lost,
+      cancelled,
+      concluded,
+      winRatePct,
+      underReview,
+      activePrep,
+      avgDwell,
+    }
+  }, [deals, activeSbuFilter])
 
-  if (loading) {
-    return (
-      <div className="icap-analytics-wrap">
-        <style>{STYLES}</style>
-        <div style={{ fontSize: '13px', color: '#64748b' }}>
-          Loading Decision-Based Win-Rate &amp; Velocity Analytics...
-        </div>
-      </div>
-    );
-  }
+  if (loading) return null
 
   return (
-    <div className="icap-analytics-wrap">
-      <style>{STYLES}</style>
-
-      <div className="icap-analytics-header">
+    <section
+      className="crm-hover-card"
+      style={{
+        background: BRAND.white,
+        borderRadius: 14,
+        padding: '18px 20px',
+        border: `1px solid ${BRAND.border}`,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 14,
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 10,
+        }}
+      >
         <div>
-          <h3 className="icap-analytics-title">
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
             📊 True Decision-Based Win Rate &amp; Stage Velocity
           </h3>
-          <p className="icap-analytics-sub">
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 2 }}>
             Separates pending &quot;Under Review&quot; submissions from concluded decisions (Won ÷ [Won + Lost]) to prevent metric distortion.
-          </p>
+          </div>
         </div>
+
         <span
-          className="icap-badge"
-          style={{ backgroundColor: '#eff6ff', color: '#253E5E', border: '1px solid #bfdbfe' }}
+          style={{
+            fontSize: 10.5,
+            fontWeight: 700,
+            background: BRAND.lightBlueTint,
+            color: BRAND.deepBlue,
+            border: `1px solid ${BRAND.lightBlueBorder}`,
+            padding: '4px 10px',
+            borderRadius: 999,
+          }}
         >
           Governance Formula: Won ÷ Concluded Bids
         </span>
       </div>
 
-      <div className="icap-kpi-grid">
-        <div className="icap-kpi-box" style={{ borderLeft: '4px solid #F78019' }}>
-          <div className="icap-kpi-label">True Decided Win Rate</div>
-          <div className="icap-kpi-num" style={{ color: '#F78019' }}>
-            {metrics.decidedCount > 0 ? `${metrics.trueWinRate}%` : 'Awaiting Decisions'}
+      <div
+        className="crm-stagger-grid"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: 12,
+        }}
+      >
+        <div
+          style={{
+            background: BRAND.orangeTint,
+            border: `1px solid ${BRAND.orangeBorder}`,
+            borderRadius: 10,
+            padding: '12px 14px',
+          }}
+        >
+          <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.orangeDark, textTransform: 'uppercase' }}>
+            True Decided Win Rate
           </div>
-          <div className="icap-kpi-foot">
-            <strong>{metrics.totalWon} Won</strong> vs. <strong>{metrics.totalLost} Lost</strong> ({metrics.decidedCount} concluded)
+          <div style={{ fontSize: 22, fontWeight: 700, color: BRAND.orange, marginTop: 4, fontFamily: BRAND.fontHeading }}>
+            <AnimatedNumber value={stats.winRatePct} format={(v) => `${Math.round(v)}%`} />
+          </div>
+          <div style={{ fontSize: 11, color: BRAND.deepBlue, marginTop: 3, fontWeight: 600 }}>
+            {stats.won} Won vs. {stats.lost} Lost ({stats.concluded} concluded)
           </div>
         </div>
 
-        <div className="icap-kpi-box" style={{ borderLeft: '4px solid #4A7DBC' }}>
-          <div className="icap-kpi-label">Submitted / Under Review</div>
-          <div className="icap-kpi-num" style={{ color: '#4A7DBC' }}>
-            {metrics.totalUnderReview}
+        <div
+          style={{
+            background: BRAND.lightBlueTint,
+            border: `1px solid ${BRAND.lightBlueBorder}`,
+            borderRadius: 10,
+            padding: '12px 14px',
+          }}
+        >
+          <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlue, textTransform: 'uppercase' }}>
+            Submitted / Under Review
           </div>
-          <div className="icap-kpi-foot">
+          <div style={{ fontSize: 22, fontWeight: 700, color: BRAND.deepBlue, marginTop: 4, fontFamily: BRAND.fontHeading }}>
+            <AnimatedNumber value={stats.underReview} />
+          </div>
+          <div style={{ fontSize: 11, color: BRAND.textMuted, marginTop: 3 }}>
             Excluded from win-rate denominator until client decision
           </div>
         </div>
 
-        <div className="icap-kpi-box" style={{ borderLeft: '4px solid #253E5E' }}>
-          <div className="icap-kpi-label">Active TOR &amp; Drafting</div>
-          <div className="icap-kpi-num">{metrics.totalActiveTor}</div>
-          <div className="icap-kpi-foot">
-            Mandates currently in technical &amp; financial preparation
+        <div
+          style={{
+            background: BRAND.canvas,
+            border: `1px solid ${BRAND.border}`,
+            borderRadius: 10,
+            padding: '12px 14px',
+          }}
+        >
+          <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.deepBlue, textTransform: 'uppercase' }}>
+            Active TOR &amp; Drafting
+          </div>
+          <div style={{ fontSize: 22, fontWeight: 700, color: BRAND.lightBlue, marginTop: 4, fontFamily: BRAND.fontHeading }}>
+            <AnimatedNumber value={stats.activePrep} />
+          </div>
+          <div style={{ fontSize: 11, color: BRAND.textMuted, marginTop: 3 }}>
+            Mandates currently in qualification &amp; proposal prep
           </div>
         </div>
 
-        <div className="icap-kpi-box" style={{ borderLeft: '4px solid #059669' }}>
-          <div className="icap-kpi-label">Avg. Stage Dwell Time</div>
-          <div className="icap-kpi-num" style={{ color: '#059669' }}>
-            {metrics.avgVelocityDays} Days
+        <div
+          style={{
+            background: BRAND.canvas,
+            border: `1px solid ${BRAND.border}`,
+            borderRadius: 10,
+            padding: '12px 14px',
+          }}
+        >
+          <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.deepBlue, textTransform: 'uppercase' }}>
+            Avg. Stage Dwell Time
           </div>
-          <div className="icap-kpi-foot">
-            Average age across active open pipeline deals
+          <div style={{ fontSize: 22, fontWeight: 700, color: BRAND.deepBlue, marginTop: 4, fontFamily: BRAND.fontHeading }}>
+            <AnimatedNumber value={stats.avgDwell} format={(v) => `${Math.round(v)} Days`} />
           </div>
-        </div>
-      </div>
-
-      <div className="icap-split-panels">
-        <div className="icap-panel-card">
-          <div className="icap-panel-heading">
-            <span>4-SBU Win Conversion &amp; Velocity Breakdown</span>
+          <div style={{ fontSize: 11, color: BRAND.textMuted, marginTop: 3 }}>
+            Average age across active open pipeline mandates
           </div>
-          <table className="icap-table">
-            <thead>
-              <tr>
-                <th>SBU</th>
-                <th>Won</th>
-                <th>Lost</th>
-                <th>Under Review</th>
-                <th>True Win %</th>
-                <th>Avg Velocity</th>
-              </tr>
-            </thead>
-            <tbody>
-              {metrics.sbuRows.map((row) => (
-                <tr key={row.code}>
-                  <td>
-                    <strong style={{ color: '#253E5E' }}>{row.code}</strong>{' '}
-                    <span style={{ color: '#64748b', fontSize: '11.5px' }}>({row.name})</span>
-                  </td>
-                  <td>
-                    <strong style={{ color: '#059669' }}>{row.won}</strong>
-                  </td>
-                  <td>{row.lost}</td>
-                  <td>
-                    <span
-                      className="icap-badge"
-                      style={{ backgroundColor: '#eff6ff', color: '#1d4ed8' }}
-                    >
-                      {row.review} pending
-                    </span>
-                  </td>
-                  <td>
-                    <strong style={{ color: '#253E5E' }}>{row.winPct}</strong>
-                  </td>
-                  <td>{row.avgDays}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="icap-panel-card">
-          <div className="icap-panel-heading">
-            <span>⏱️ Stage Bottleneck Watchlist (&ge; 14 Days)</span>
-            <span
-              className="icap-badge"
-              style={{ backgroundColor: '#fff7ed', color: '#c2410c' }}
-            >
-              {metrics.stalledDeals.length} Flagged
-            </span>
-          </div>
-
-          {metrics.stalledDeals.length === 0 ? (
-            <div style={{ fontSize: '12.5px', color: '#64748b', padding: '14px 0' }}>
-              All active mandates are moving within the 14-day stage velocity threshold.
-            </div>
-          ) : (
-            metrics.stalledDeals.map((item) => (
-              <div key={item.id} className="icap-stalled-item">
-                <div>
-                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#253E5E' }}>
-                    {item.client}
-                  </div>
-                  <div style={{ fontSize: '11.5px', color: '#7c2d12' }}>
-                    {item.title} • <strong>{item.sbu}</strong> ({item.stage})
-                  </div>
-                </div>
-                <span
-                  className="icap-badge"
-                  style={{ backgroundColor: '#F78019', color: '#ffffff', whiteSpace: 'nowrap' }}
-                >
-                  {item.days}d in stage
-                </span>
-              </div>
-            ))
-          )}
         </div>
       </div>
-    </div>
-  );
+    </section>
+  )
 }
