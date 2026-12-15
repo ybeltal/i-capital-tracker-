@@ -1,753 +1,910 @@
-import { useEffect, useState } from 'react'
+/**
+ * THE i-CAPITAL AFRICA INSTITUTE — SIMPLE 3-TAB PROPOSAL WORKSPACE (ProposalEditor)
+ * iCapGrid CRM • Calm 3-Color Executive Design (#253E5E, #4A7DBC, #F78019).
+ * Replaces confusing nested popups with:
+ * - Always-visible Back & Close controls
+ * - 1-Click Stage Stepper (TOR -> Drafting -> Submitted -> Shortlisted -> Won / Lost)
+ * - 3 Clean Tabs: 1. Deal Details | 2. Proposal Writing Studio | 3. Follow-Ups
+ */
+
+import React, { useState, useEffect } from 'react'
 import { supabase } from './supabase'
-import FollowUpForm from './FollowUpForm'
-import FollowUpList from './FollowUpList'
+import { BRAND } from './brandTheme'
+import { useLiquidIndicator } from './motion'
 import ProposalDocumentEditor from './ProposalDocumentEditor'
 
-// Commercial Owner organizational units
-const COMMERCIAL_OWNERS = [
-  'Corporate RG',
-  'CEO OFFICE',
-  'SBU (Institute)',
-  'SBU (IIP)',
-  'SBU (DAS)',
-  'BD (Institute)',
-  'BD (IIP)',
+const STAGE_STEPS = [
+  { id: 's1', label: '1. TOR & Go/No-Go', short: '1. TOR', prob: 20, status: 'Active' },
+  { id: 's2', label: '2. Proposal Drafting', short: '2. Drafting', prob: 40, status: 'Active' },
+  { id: 's3', label: '3. Submitted / Review', short: '3. Submitted', prob: 60, status: 'Active' },
+  { id: 's4', label: '4. Shortlisted / Defense', short: '4. Shortlisted', prob: 80, status: 'Active' },
+  { id: 's5', label: '5. Won / Signed', short: '5. Won', prob: 100, status: 'Won' },
 ]
 
-// Technical Team individuals (strictly 1 individual assigned per proposal)
-const TECHNICAL_TEAM_MEMBERS = [
-  'Lemlem',
-  'Atalay',
-  'Raphael',
-  'Yeabsira',
-  'Seife',
-  'Tsegaab',
-  'Ybeltal Semagn',
-  'Dr. Daniel',
-  'Dr. Abel',
-  'Aida',
+const SBU_OPTIONS = [
+  'The i-Capital Institute',
+  'Investment Partners (IIP)',
+  'Digital & AI Solutions (DAS)',
+  'Cross Border Solutions (CBS)',
 ]
 
-// Stage-by-Stage Advisory Gates
-const STAGE_GATES = {
-  'Initiated': [
-    { id: 'decision_maker', label: 'Client Decision-Maker & Key Stakeholder Identified' },
-    { id: 'tor_obtained', label: 'TOR / Concept Scope Document Obtained' },
-    { id: 'lead_clearance', label: 'SBU Practice Lead & Delivery Capacity Cleared' },
-  ],
-  'In Progress': [
-    { id: 'methodology_drafted', label: 'Technical Proposal & Methodology Aligned' },
-    { id: 'cvs_packaged', label: 'Consultant & Key Expert CVs Packaged' },
-    { id: 'statutory_cleared', label: 'Valid Tax Clearance, License & Financials Audited' },
-    { id: 'director_signoff', label: 'SBU Head & Managing Director Sign-Off' },
-  ],
-  'Submitted': [
-    { id: 'receipt_filed', label: 'Submission Receipt / Stamped Delivery Note Filed' },
-    { id: 'opening_recorded', label: 'Bid Opening / Client Review Timeline Logged' },
-    { id: 'followup_scheduled', label: 'Initial Post-Submission Touchpoint Scheduled' },
-  ],
-  'Under Review': [
-    { id: 'eval_status_checked', label: 'Client Evaluation Process & Timeline Confirmed' },
-    { id: 'clarifications_cleared', label: 'Technical Clarifications / Queries Addressed' },
-  ],
-  'Shortlisted': [
-    { id: 'pitch_deck_ready', label: 'Executive Presentation / Pitch Deck Prepared' },
-    { id: 'defense_aligned', label: 'Core Technical Defense Team Aligned' },
-  ],
-  'Negotiation': [
-    { id: 'scope_refined', label: 'Revised Work Plan & Scope of Work Confirmed' },
-    { id: 'commercials_agreed', label: 'Fee Structure & Payment Milestones Agreed' },
-    { id: 'legal_vetted', label: 'Contract Draft Vetted by Legal / MD' },
-  ],
-  'Won': [
-    { id: 'contract_signed', label: 'Signed Contract / Award Letter Filed in Vault' },
-    { id: 'kickoff_planned', label: 'Assignment Kickoff Date Scheduled with Client' },
-    { id: 'cpo_released', label: 'Bid Bond / CPO Release Process Initiated' },
-  ],
+function parseNumberSafe(val) {
+  if (typeof val === 'number') return Number.isFinite(val) ? val : 0
+  if (val === null || val === undefined) return 0
+  const cleaned = String(val).replace(/[^0-9.-]/g, '')
+  const num = parseFloat(cleaned)
+  return Number.isFinite(num) ? num : 0
 }
 
-// Categorized Closeout Reasons
-const LOSS_REASONS = [
-  'Fee / Price Competition (Lower bidder selected)',
-  'Technical / CV Scoring (Competitor rated higher)',
-  'Incumbent Vendor Bias (Client retained prior consultant)',
-  'Compliance Disqualification (Late submission / missing sheet)',
-  'Other Technical Evaluation Factor',
-]
-
-const CANCEL_REASONS = [
-  'Client Cancelled / Annulled RFP',
-  'Client Budget Frozen / Reallocated',
-  'Client Leadership / Sponsor Restructuring',
-  'i-Capital Internal Capacity Conflict',
-]
-
-const PIPELINE_STATUSES = [
-  'Initiated',
-  'In Progress',
-  'Submitted',
-  'Under Review',
-  'Shortlisted',
-  'Negotiation',
-  'Won',
-  'On Hold',
-  'Lost',
-  'Cancelled',
-]
-
-// Tag management helpers for notes field
-function parseTag(text, tag) {
-  if (!text) return ''
-  const match = text.match(new RegExp(`\\[${tag}:\\s*([^\\]]+)\\]`))
-  return match ? match[1].trim() : ''
-}
-
-function updateTag(text, tag, value) {
-  const current = text || ''
-  const regex = new RegExp(`\\[${tag}:\\s*([^\\]]+)\\]`)
-  const newTagStr = value ? `[${tag}: ${value}]` : ''
-
-  if (regex.test(current)) {
-    return newTagStr ? current.replace(regex, newTagStr) : current.replace(regex, '').trim()
+function getInitialValue(p) {
+  const keys = ['awarded_value', 'contract_value', 'deal_value', 'estimated_value', 'value']
+  for (const k of keys) {
+    const n = parseNumberSafe(p?.[k])
+    if (n > 0) return String(n)
   }
-  if (!newTagStr) return current
-  return current ? `${newTagStr}\n${current}` : newTagStr
+  return ''
 }
 
-export default function ProposalEditor({ proposal, onSaved, onClose }) {
-  const [status, setStatus] = useState(proposal.status)
-  const [previousStatus, setPreviousStatus] = useState(proposal.status)
-  const [deadline, setDeadline] = useState(proposal.submission_deadline || '')
-  const [actualDate, setActualDate] = useState(proposal.actual_submission_date || '')
-  const [amount, setAmount] = useState(
-    proposal.deal_value_etb == null ? '' : String(proposal.deal_value_etb)
-  )
+function detectStageStep(p) {
+  const text = `${p?.stage || ''} ${p?.status || ''}`.toLowerCase()
+  if (text.includes('cancel') || text.includes('withdraw') || text.includes('no-go')) return 'cancelled'
+  if (text.includes('lost') || text.includes('reject')) return 'lost'
+  if (text.includes('won') || text.includes('signed') || text.includes('awarded')) return 's5'
+  if (text.includes('shortlist') || text.includes('defense') || text.includes('negotiat')) return 's4'
+  if (text.includes('submit') || text.includes('review') || text.includes('evaluat')) return 's3'
+  if (text.includes('draft') || text.includes('prep')) return 's2'
+  return 's1'
+}
 
-  // Single-individual rule: commercial owner unit & one dedicated technical lead
-  const [bdOwner, setBdOwner] = useState(
-    COMMERCIAL_OWNERS.includes(proposal.bd_owner) ? proposal.bd_owner : COMMERCIAL_OWNERS[0]
-  )
-  const [proposalDeveloper, setProposalDeveloper] = useState(
-    TECHNICAL_TEAM_MEMBERS.includes(proposal.proposal_developer)
-      ? proposal.proposal_developer
-      : TECHNICAL_TEAM_MEMBERS[0]
-  )
+// Column-safe update so saving never breaks on optional schema differences
+async function safeUpdateRow(table, id, rawPayload) {
+  const payload = { ...rawPayload }
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const { data, error } = await supabase.from(table).update(payload).eq('id', id).select()
+    if (!error) return { data, error: null }
 
-  const [notes, setNotes] = useState(proposal.notes || '')
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const [validationErrors, setValidationErrors] = useState([])
-  const [activityVersion, setActivityVersion] = useState(0)
+    const msg = error.message || ''
+    const pgrstMatch = msg.match(/Could not find the '([^']+)' column/i)
+    const pgMatch = msg.match(/column "([^"]+)" of relation/i)
+    const badCol = pgrstMatch?.[1] || pgMatch?.[1]
 
-  // Keep state synchronized when selecting different proposals
+    if (badCol && Object.prototype.hasOwnProperty.call(payload, badCol)) {
+      delete payload[badCol]
+      continue
+    }
+    return { data: null, error }
+  }
+  return { data: null, error: { message: 'Could not update proposal record.' } }
+}
+
+async function safeInsertFollowUp(rawPayload) {
+  const payload = { ...rawPayload }
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const { data, error } = await supabase.from('follow_up_logs').insert([payload]).select()
+    if (!error) return { data, error: null }
+    const msg = error.message || ''
+    const badCol =
+      msg.match(/Could not find the '([^']+)' column/i)?.[1] ||
+      msg.match(/column "([^"]+)" of relation/i)?.[1]
+    if (badCol && Object.prototype.hasOwnProperty.call(payload, badCol)) {
+      delete payload[badCol]
+      continue
+    }
+    return { data: null, error }
+  }
+  return { data: null, error: { message: 'Could not save follow-up.' } }
+}
+
+export default function ProposalEditor({
+  proposal,
+  userProfile,
+  effectiveRole,
+  isSuperAdmin,
+  onRefresh,
+  onClose,
+}) {
+  const [activeTab, setActiveTab] = useState('details') // 'details' | 'studio' | 'followups'
+  const tabMotion = useLiquidIndicator(activeTab, [], { radius: 7 })
+
+  // Editable Deal Fields
+  const [clientOrg, setClientOrg] = useState(
+    proposal?.client_organization || proposal?.organization || proposal?.client_name || proposal?.client || ''
+  )
+  const [title, setTitle] = useState(proposal?.opportunity_title || proposal?.title || '')
+  const [sbu, setSbu] = useState(proposal?.sbu || 'The i-Capital Institute')
+  const [stageKey, setStageKey] = useState(() => detectStageStep(proposal))
+  const [dealValue, setDealValue] = useState(() => getInitialValue(proposal))
+  const [probability, setProbability] = useState(() => {
+    if (Number(proposal?.probability) > 0) return Number(proposal.probability)
+    const st = STAGE_STEPS.find((s) => s.id === detectStageStep(proposal))
+    return st ? st.prob : 20
+  })
+  const [deadline, setDeadline] = useState(
+    (proposal?.submission_deadline || proposal?.deadline || '').slice(0, 10)
+  )
+  const [goNoGo, setGoNoGo] = useState(proposal?.go_no_go || 'Approved (Go)')
+  const [owner, setOwner] = useState(
+    proposal?.owner || proposal?.proposal_owner || userProfile?.full_name || userProfile?.email || ''
+  )
+  const [documentLink, setDocumentLink] = useState(proposal?.document_link || '')
+  const [notes, setNotes] = useState(proposal?.notes || '')
+
+  const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [feedback, setFeedback] = useState({ type: '', text: '' })
+
+  // Follow-ups state
+  const [followUps, setFollowUps] = useState([])
+  const [loadingFollowUps, setLoadingFollowUps] = useState(false)
+  const [fuTitle, setFuTitle] = useState('')
+  const [fuDate, setFuDate] = useState(() =>
+    new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+  )
+  const [fuNotes, setFuNotes] = useState('')
+  const [savingFu, setSavingFu] = useState(false)
+
+  const hasSuperAdmin =
+    typeof isSuperAdmin === 'boolean'
+      ? isSuperAdmin
+      : (effectiveRole || userProfile?.role) === 'admin'
+
+  const sourceTable = proposal?._sourceTable || 'opportunities'
+  const dealCode =
+    proposal?.proposal_code ||
+    proposal?.opportunity_code ||
+    proposal?.lead_code ||
+    `OPP-${String(proposal?.id || '').slice(0, 6).toUpperCase()}`
+
   useEffect(() => {
-    setStatus(proposal.status)
-    setPreviousStatus(proposal.status)
-    setDeadline(proposal.submission_deadline || '')
-    setActualDate(proposal.actual_submission_date || '')
-    setAmount(proposal.deal_value_etb == null ? '' : String(proposal.deal_value_etb))
-    setBdOwner(
-      COMMERCIAL_OWNERS.includes(proposal.bd_owner) ? proposal.bd_owner : COMMERCIAL_OWNERS[0]
-    )
-    setProposalDeveloper(
-      TECHNICAL_TEAM_MEMBERS.includes(proposal.proposal_developer)
-        ? proposal.proposal_developer
-        : TECHNICAL_TEAM_MEMBERS[0]
-    )
-    setNotes(proposal.notes || '')
-    setValidationErrors([])
-    setMessage('')
-  }, [proposal])
+    if (activeTab === 'followups') loadRelatedFollowUps()
+  }, [activeTab])
 
-  // Stage Checklist Gates State
-  const initialGatesStr = parseTag(proposal.notes, 'GATES')
-  const [checkedGates, setCheckedGates] = useState(
-    initialGatesStr ? initialGatesStr.split(',').map((s) => s.trim()) : []
-  )
+  async function loadRelatedFollowUps() {
+    setLoadingFollowUps(true)
+    const { data } = await supabase
+      .from('follow_up_logs')
+      .select('*')
+      .order('due_date', { ascending: true })
 
-  // Lost / Cancelled Closeout Modal State
-  const [showCloseoutModal, setShowCloseoutModal] = useState(false)
-  const [pendingCloseStatus, setPendingCloseStatus] = useState('')
-  const [closeoutReason, setCloseoutReason] = useState('')
-  const [closeoutDetail, setCloseoutDetail] = useState('')
-
-  function handleStatusChange(e) {
-    const nextStatus = e.target.value
-    if (nextStatus === 'Lost' || nextStatus === 'Cancelled') {
-      setPendingCloseStatus(nextStatus)
-      setCloseoutReason('')
-      setCloseoutDetail('')
-      setShowCloseoutModal(true)
-    } else {
-      setPreviousStatus(status)
-      setStatus(nextStatus)
-      setValidationErrors([])
-    }
+    const cleanClient = clientOrg.trim().toLowerCase()
+    const cleanTitle = title.trim().toLowerCase()
+    const matched = (data || []).filter((f) => {
+      const hay = `${f.title || ''} ${f.client_name || ''} ${f.client_organization || ''} ${f.notes || ''}`.toLowerCase()
+      return (cleanClient && hay.includes(cleanClient)) || (cleanTitle && hay.includes(cleanTitle))
+    })
+    setFollowUps(matched)
+    setLoadingFollowUps(false)
   }
 
-  function toggleGate(gateId) {
-    const updated = checkedGates.includes(gateId)
-      ? checkedGates.filter((id) => id !== gateId)
-      : [...checkedGates, gateId]
-
-    setCheckedGates(updated)
-    const updatedNotes = updateTag(notes, 'GATES', updated.join(', '))
-    setNotes(updatedNotes)
+  function handleSelectStage(nextKey) {
+    setStageKey(nextKey)
+    const matched = STAGE_STEPS.find((s) => s.id === nextKey)
+    if (matched) setProbability(matched.prob)
+    else if (nextKey === 'lost' || nextKey === 'cancelled') setProbability(0)
+    setFeedback({ type: '', text: '' })
   }
 
-  function handleConfirmCloseout() {
-    if (!closeoutReason) return
-    const tagKey = pendingCloseStatus === 'Lost' ? 'LOSS_REASON' : 'CANCEL_REASON'
-    const fullReason = closeoutDetail
-      ? `${closeoutReason} — ${closeoutDetail}`
-      : closeoutReason
-
-    const updatedNotes = updateTag(notes, tagKey, fullReason)
-    setNotes(updatedNotes)
-    setPreviousStatus(status)
-    setStatus(pendingCloseStatus)
-    setShowCloseoutModal(false)
-    setValidationErrors([])
+  function getStageLabelAndStatus(key) {
+    if (key === 'lost') return { stage: 'Lost / Unsuccessful', status: 'Lost' }
+    if (key === 'cancelled') return { stage: 'Cancelled / No-Go', status: 'Cancelled' }
+    const step = STAGE_STEPS.find((s) => s.id === key) || STAGE_STEPS[0]
+    return { stage: step.label, status: step.status }
   }
 
-  // Validate mandatory governance blockers
-  function validateStageRules() {
-    const errors = []
+  async function handleSaveChanges(e) {
+    e?.preventDefault()
+    if (!proposal?.id || saving) return
 
-    if (!bdOwner || !bdOwner.trim()) {
-      errors.push('Commercial Owner (BD Unit) is mandatory.')
-    }
-
-    // Strict single individual rule
-    if (!proposalDeveloper || !proposalDeveloper.trim()) {
-      errors.push('Proposal Developer is mandatory: Exactly one individual technical lead must be assigned.')
-    }
-
-    if (amount !== '' && !/^\d+(\.\d{1,2})?$/.test(amount)) {
-      errors.push('Enter a valid ETB amount with up to two decimal places.')
-    }
-
-    if (status === 'Initiated') {
-      if (!amount || Number(amount) <= 0) {
-        errors.push('Initiated deals require an estimated Deal Value greater than ETB 0.')
-      }
-    }
-
-    if (status === 'In Progress') {
-      if (!deadline) {
-        errors.push('Submission Deadline Date is mandatory before drafting in progress.')
-      }
-    }
-
-    if (status === 'Submitted') {
-      if (!actualDate && !deadline) {
-        errors.push('Actual Submission Date or Submission Deadline is required for submitted deals.')
-      }
-    }
-
-    if (status === 'Won') {
-      if (!amount || Number(amount) <= 0) {
-        errors.push('Final Contracted Value (ETB) must be confirmed to mark this deal as Won.')
-      }
-    }
-
-    if (status === 'Lost') {
-      const existing = parseTag(notes, 'LOSS_REASON')
-      if (!existing && !closeoutReason) {
-        errors.push('A Primary Loss Reason must be selected for lost proposals.')
-      }
-    }
-
-    if (status === 'Cancelled') {
-      const existing = parseTag(notes, 'CANCEL_REASON')
-      if (!existing && !closeoutReason) {
-        errors.push('A Cancellation Reason must be selected for cancelled proposals.')
-      }
-    }
-
-    return errors
-  }
-
-  async function saveChanges(event) {
-    event.preventDefault()
-    setMessage('')
-    setValidationErrors([])
-
-    const errors = validateStageRules()
-    if (errors.length > 0) {
-      setValidationErrors(errors)
-      return
-    }
-
-    setBusy(true)
+    setSaving(true)
+    setFeedback({ type: '', text: '' })
 
     try {
-      const { data, error } = await supabase
-        .from('proposals')
-        .update({
-          status,
-          bd_owner: bdOwner,
-          proposal_developer: proposalDeveloper,
-          submission_deadline: deadline || null,
-          actual_submission_date: actualDate || null,
-          deal_value_etb: amount === '' ? null : amount,
-          notes: notes.trim() || null,
-        })
-        .eq('id', proposal.id)
-        .select(`
-          id,
-          status,
-          bd_owner,
-          proposal_developer,
-          submission_deadline,
-          actual_submission_date,
-          deal_value_etb,
-          notes
-        `)
-        .single()
+      const { stage, status } = getStageLabelAndStatus(stageKey)
+      const numericVal = parseNumberSafe(dealValue)
 
-      if (error) throw error
+      const payload = {
+        client: clientOrg.trim(),
+        client_organization: clientOrg.trim(),
+        title: title.trim(),
+        opportunity_title: title.trim(),
+        sbu,
+        stage,
+        status,
+        deal_value: numericVal,
+        estimated_value: numericVal,
+        contract_value: stageKey === 's5' ? numericVal : undefined,
+        probability: Number(probability) || 0,
+        deadline: deadline || null,
+        submission_deadline: deadline || null,
+        go_no_go: goNoGo,
+        owner: owner.trim() || null,
+        document_link: documentLink.trim() || null,
+        notes: notes.trim() || null,
+        updated_at: new Date().toISOString(),
+      }
+      if (payload.contract_value === undefined) delete payload.contract_value
 
-      onSaved?.(data)
-      setMessage('Proposal changes saved successfully.')
-    } catch (error) {
-      setMessage(error.message || 'Could not save changes.')
+      let res = await safeUpdateRow(sourceTable, proposal.id, payload)
+      if (!res.error && (!res.data || res.data.length === 0)) {
+        const fallbackTable = sourceTable === 'proposals' ? 'opportunities' : 'proposals'
+        res = await safeUpdateRow(fallbackTable, proposal.id, payload)
+      }
+      if (res.error) throw new Error(res.error.message)
+
+      setFeedback({ type: 'success', text: '✓ Proposal changes saved cleanly.' })
+      onRefresh?.()
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.message || 'Could not save changes.' })
     } finally {
-      setBusy(false)
+      setSaving(false)
     }
   }
 
-  const activeGates = STAGE_GATES[status] || []
-  const passedGatesCount = activeGates.filter((g) => checkedGates.includes(g.id)).length
+  async function handleArchiveDelete() {
+    if (!proposal?.id || !hasSuperAdmin) return
+    if (!window.confirm(`Move "${clientOrg} — ${title}" to the Admin Recovery Bin?`)) return
+    setDeleting(true)
+    const { error } = await safeUpdateRow(sourceTable, proposal.id, { is_deleted: true })
+    setDeleting(false)
+    if (error) {
+      setFeedback({ type: 'error', text: error.message })
+      return
+    }
+    onRefresh?.()
+    onClose?.()
+  }
+
+  async function handleAddFollowUp(e) {
+    e.preventDefault()
+    if (!fuTitle.trim() || savingFu) return
+    setSavingFu(true)
+    const res = await safeInsertFollowUp({
+      title: `${fuTitle.trim()} — ${clientOrg.trim()}`,
+      client_name: clientOrg.trim(),
+      client_organization: clientOrg.trim(),
+      sbu,
+      due_date: fuDate || null,
+      scheduled_date: fuDate || null,
+      action_type: 'Proposal Follow-Up',
+      status: 'Pending',
+      notes: fuNotes.trim() || `Linked to ${dealCode} (${title.trim()})`,
+    })
+    setSavingFu(false)
+    if (!res.error) {
+      setFuTitle('')
+      setFuNotes('')
+      await loadRelatedFollowUps()
+      onRefresh?.()
+    }
+  }
+
+  const labelStyle = {
+    display: 'block',
+    fontSize: 11,
+    fontWeight: 700,
+    color: BRAND.deepBlue,
+    marginBottom: 4,
+  }
+
+  const inputStyle = {
+    width: '100%',
+    padding: '9px 11px',
+    borderRadius: 8,
+    border: `1px solid ${BRAND.border}`,
+    fontSize: 13,
+    color: BRAND.deepBlue,
+    background: BRAND.white,
+  }
 
   return (
-    <section className="panel" aria-label="Edit proposal" style={{ position: 'relative' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
-        <div>
-          <h3 style={{ margin: 0, color: '#0f172a' }}>Edit Proposal: {proposal.title}</h3>
-          <p style={{ margin: '4px 0 0 0', fontSize: 13, color: '#64748b' }}>
-            Client: <strong style={{ color: '#0f172a' }}>{proposal.opportunities?.clients?.name || '—'}</strong> | 
-            Linked Lead: <strong style={{ color: '#0f172a' }}>{proposal.opportunities?.title || '—'}</strong>
-          </p>
-        </div>
-      </div>
-
-      {/* Mandatory Single-Individual Accountability Warning */}
+    <div className="crm-page-enter" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* 1. CLEAN WORKSPACE HEADER (BACK + TITLE + SAVE + X) */}
       <div
         style={{
+          background: BRAND.white,
+          border: `1px solid ${BRAND.border}`,
+          borderRadius: 14,
+          padding: '16px 20px',
           display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          backgroundColor: '#eff6ff',
-          border: '1px solid #bfdbfe',
-          borderRadius: 8,
-          padding: '10px 14px',
-          marginBottom: 16,
-          fontSize: 12,
-          color: '#1e40af',
+          flexDirection: 'column',
+          gap: 14,
         }}
       >
-        <span style={{ fontSize: 16 }}>🛡️</span>
-        <div>
-          <strong>Single Technical Lead Governance:</strong> Only <strong>one individual</strong> may be assigned as the Proposal Developer to preserve ownership integrity.
-        </div>
-      </div>
-
-      {/* Mandatory Blocker Alert Box */}
-      {validationErrors.length > 0 && (
-        <div
-          role="alert"
-          style={{
-            backgroundColor: '#fef2f2',
-            border: '1px solid #f87171',
-            borderRadius: 8,
-            padding: '12px 16px',
-            marginBottom: 16,
-          }}
-        >
-          <div style={{ fontWeight: 700, color: '#991b1b', fontSize: 13, marginBottom: 4 }}>
-            ⛔ Mandatory Stage Requirements Missing:
-          </div>
-          <ul style={{ margin: 0, paddingLeft: 20, color: '#b91c1c', fontSize: 12 }}>
-            {validationErrors.map((err, i) => (
-              <li key={i}>{err}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* Dynamic Stage Advisory Gates Box */}
-      {activeGates.length > 0 && (
         <div
           style={{
-            backgroundColor: '#ffffff',
-            border: '1px solid #e2e8f0',
-            borderRadius: 10,
-            padding: '14px 16px',
-            marginBottom: 20,
-            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            flexWrap: 'wrap',
+            gap: 12,
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: '#334155', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-              🛡️ {status} Advisory Stage Gates
-            </span>
-            <span
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, minWidth: 0 }}>
+            <button
+              type="button"
+              className="crm-btn-secondary"
+              onClick={() => onClose?.()}
               style={{
-                fontSize: 11,
+                padding: '7px 12px',
+                borderRadius: 8,
+                border: `1px solid ${BRAND.border}`,
+                background: BRAND.canvas,
+                color: BRAND.deepBlue,
+                fontSize: 12,
                 fontWeight: 700,
-                padding: '2px 8px',
-                borderRadius: 12,
-                backgroundColor: passedGatesCount === activeGates.length ? '#dcfce7' : '#f1f5f9',
-                color: passedGatesCount === activeGates.length ? '#166534' : '#475569',
+                cursor: 'pointer',
+                flexShrink: 0,
               }}
             >
-              {passedGatesCount} of {activeGates.length} Cleared
-            </span>
+              ← Back
+            </button>
+
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 700,
+                    background: BRAND.lightBlueTint,
+                    color: BRAND.deepBlue,
+                    border: `1px solid ${BRAND.lightBlueBorder}`,
+                    padding: '2px 7px',
+                    borderRadius: 5,
+                  }}
+                >
+                  {dealCode}
+                </span>
+                <span style={{ fontSize: 11.5, color: BRAND.textMuted, fontWeight: 600 }}>
+                  {clientOrg || 'Institutional Client'}
+                </span>
+              </div>
+              <h2
+                style={{
+                  margin: '4px 0 0 0',
+                  fontSize: 19,
+                  fontWeight: 700,
+                  color: BRAND.deepBlue,
+                  fontFamily: BRAND.fontHeading,
+                  lineHeight: 1.25,
+                }}
+              >
+                {title || 'Untitled Proposal Mandate'}
+              </h2>
+            </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {activeGates.map((gate) => {
-              const isChecked = checkedGates.includes(gate.id)
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleSaveChanges}
+              style={{
+                padding: '8px 16px',
+                borderRadius: 8,
+                border: 'none',
+                background: BRAND.deepBlue,
+                color: BRAND.white,
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: saving ? 'wait' : 'pointer',
+              }}
+            >
+              {saving ? 'Saving…' : '✓ Save Changes'}
+            </button>
+
+            <button
+              type="button"
+              className="crm-btn-secondary"
+              onClick={() => onClose?.()}
+              aria-label="Close proposal workspace"
+              title="Close Workspace"
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 8,
+                border: `1px solid ${BRAND.border}`,
+                background: BRAND.white,
+                color: BRAND.deepBlue,
+                fontSize: 15,
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        {/* 1-Click Pipeline Stage Stepper */}
+        <div
+          style={{
+            paddingTop: 12,
+            borderTop: `1px solid ${BRAND.border}`,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 8,
+          }}
+        >
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {STAGE_STEPS.map((st) => {
+              const active = stageKey === st.id
+              const isWon = st.id === 's5'
               return (
-                <label
-                  key={gate.id}
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => handleSelectStage(st.id)}
                   style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    fontSize: 12,
-                    color: isChecked ? '#0f172a' : '#64748b',
+                    padding: '6px 11px',
+                    borderRadius: 999,
+                    border: `1px solid ${
+                      active ? (isWon ? BRAND.orange : BRAND.deepBlue) : BRAND.border
+                    }`,
+                    background: active
+                      ? isWon
+                        ? BRAND.orangeTint
+                        : BRAND.deepBlue
+                      : BRAND.canvas,
+                    color: active
+                      ? isWon
+                        ? BRAND.orangeDark
+                        : BRAND.white
+                      : BRAND.textMuted,
+                    fontSize: 11.5,
+                    fontWeight: 700,
                     cursor: 'pointer',
                   }}
                 >
-                  <input
-                    type="checkbox"
-                    checked={isChecked}
-                    onChange={() => toggleGate(gate.id)}
-                    style={{ width: 15, height: 15, cursor: 'pointer', accentColor: '#0284c7' }}
-                  />
-                  <span style={{ fontWeight: isChecked ? 600 : 400 }}>
-                    {gate.label}
-                  </span>
-                </label>
+                  {st.short}
+                </button>
+              )
+            })}
+          </div>
+
+          <div style={{ display: 'flex', gap: 6 }}>
+            {[
+              { id: 'lost', label: 'Mark Lost' },
+              { id: 'cancelled', label: 'Cancelled' },
+            ].map((end) => {
+              const active = stageKey === end.id
+              return (
+                <button
+                  key={end.id}
+                  type="button"
+                  onClick={() => handleSelectStage(end.id)}
+                  style={{
+                    padding: '5px 10px',
+                    borderRadius: 999,
+                    border: `1px solid ${active ? BRAND.orangeBorder : BRAND.border}`,
+                    background: active ? BRAND.orangeTint : BRAND.white,
+                    color: active ? BRAND.orangeDark : BRAND.textMuted,
+                    fontSize: 11,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {end.label}
+                </button>
               )
             })}
           </div>
         </div>
-      )}
 
-      <form onSubmit={saveChanges}>
-        <div style={{ marginBottom: 12 }}>
-          <label htmlFor="edit-proposal-status" style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 4 }}>
-            Pipeline Stage <span style={{ color: '#dc2626' }}>*</span>
-          </label>
-          <select
-            id="edit-proposal-status"
-            value={status}
-            onChange={handleStatusChange}
-            required
-            disabled={busy}
-            style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 13 }}
-          >
-            {PIPELINE_STATUSES.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* ACCOUNTABILITY FIELDS: Commercial Unit & Single Technical Lead */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
-          <div>
-            <label htmlFor="edit-bd-owner" style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 4 }}>
-              Commercial Owner (BD Unit) <span style={{ color: '#dc2626' }}>*</span>
-            </label>
-            <select
-              id="edit-bd-owner"
-              value={bdOwner}
-              onChange={(e) => setBdOwner(e.target.value)}
-              required
-              disabled={busy}
-              style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 13 }}
-            >
-              {COMMERCIAL_OWNERS.map((unit) => (
-                <option key={unit} value={unit}>
-                  {unit}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="edit-proposal-dev" style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 4 }}>
-              Proposal Developer (1 Individual) <span style={{ color: '#dc2626' }}>*</span>
-            </label>
-            <select
-              id="edit-proposal-dev"
-              value={proposalDeveloper}
-              onChange={(e) => setProposalDeveloper(e.target.value)}
-              required
-              disabled={busy}
-              style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 13 }}
-            >
-              {TECHNICAL_TEAM_MEMBERS.map((member) => (
-                <option key={member} value={member}>
-                  {member}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
-          <div>
-            <label htmlFor="edit-proposal-deadline" style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 4 }}>
-              Submission Deadline {status === 'In Progress' && <span style={{ color: '#dc2626' }}>*</span>}
-            </label>
-            <input
-              id="edit-proposal-deadline"
-              type="date"
-              value={deadline}
-              onChange={(event) => setDeadline(event.target.value)}
-              disabled={busy}
-              style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 13 }}
-            />
-          </div>
-
-          <div>
-            <label htmlFor="edit-proposal-actual-date" style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 4 }}>
-              Actual Submission Date
-            </label>
-            <input
-              id="edit-proposal-actual-date"
-              type="date"
-              value={actualDate}
-              onChange={(event) => setActualDate(event.target.value)}
-              disabled={busy}
-              style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 13 }}
-            />
-          </div>
-        </div>
-
-        <div style={{ marginBottom: 12 }}>
-          <label htmlFor="edit-proposal-amount" style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 4 }}>
-            Deal Value (ETB) {(status === 'Initiated' || status === 'Won') && <span style={{ color: '#dc2626' }}>*</span>}
-          </label>
-          <input
-            id="edit-proposal-amount"
-            type="number"
-            min="0"
-            step="0.01"
-            value={amount}
-            placeholder="e.g. 850000"
-            onChange={(event) => setAmount(event.target.value)}
-            disabled={busy}
-            style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 13 }}
-          />
-        </div>
-
-        <div style={{ marginBottom: 16 }}>
-          <label htmlFor="edit-proposal-notes" style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 4 }}>
-            Audit Log / Commercial Notes
-          </label>
-          <textarea
-            id="edit-proposal-notes"
-            rows={4}
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            disabled={busy}
-            style={{
-              width: '100%',
-              padding: '10px',
-              font: 'inherit',
-              borderRadius: 6,
-              border: '1px solid #cbd5e1',
-              fontSize: 12,
-              boxSizing: 'border-box',
-            }}
-          />
-        </div>
-
-        <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-          <button
-            type="submit"
-            disabled={busy}
-            style={{
-              flex: 2,
-              padding: '10px 16px',
-              backgroundColor: '#0284c7',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: 6,
-              cursor: busy ? 'not-allowed' : 'pointer',
-              fontWeight: 700,
-              fontSize: 13,
-            }}
-          >
-            {busy ? 'Saving...' : 'Save Deal Changes'}
-          </button>
-
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={busy}
-            style={{
-              flex: 1,
-              padding: '10px 16px',
-              backgroundColor: '#ffffff',
-              color: '#475569',
-              border: '1px solid #cbd5e1',
-              borderRadius: 6,
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: 13,
-            }}
-          >
-            Close
-          </button>
-        </div>
-
-        {message && (
-          <p
+        {feedback.text && (
+          <div
             role="status"
             style={{
-              padding: '8px 12px',
-              borderRadius: 6,
+              padding: '9px 12px',
+              borderRadius: 8,
               fontSize: 12,
-              fontWeight: 600,
-              backgroundColor: message.includes('success') ? '#dcfce7' : '#fee2e2',
-              color: message.includes('success') ? '#166534' : '#b91c1c',
+              fontWeight: 700,
+              background: feedback.type === 'error' ? BRAND.orangeTint : BRAND.lightBlueTint,
+              border: `1px solid ${
+                feedback.type === 'error' ? BRAND.orangeBorder : BRAND.lightBlueBorder
+              }`,
+              color: BRAND.deepBlue,
             }}
           >
-            {message}
-          </p>
+            {feedback.text}
+          </div>
         )}
-      </form>
+      </div>
 
-      {/* 1-Click Reason Capture Modal for Lost or Cancelled Deals */}
-      {showCloseoutModal && (
+      {/* 2. SIMPLE 3-TAB SWITCHER */}
+      <div
+        ref={tabMotion.containerRef}
+        style={{
+          position: 'relative',
+          display: 'inline-flex',
+          alignSelf: 'flex-start',
+          flexWrap: 'wrap',
+          background: BRAND.surfaceSubtle,
+          border: `1px solid ${BRAND.border}`,
+          borderRadius: 10,
+          padding: 3,
+          gap: 3,
+        }}
+      >
         <div
+          ref={tabMotion.indicatorRef}
+          aria-hidden="true"
           style={{
-            position: 'fixed',
+            position: 'absolute',
             inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.65)',
-            zIndex: 99999,
+            opacity: 0,
+            background: BRAND.white,
+            boxShadow: '0 1px 3px rgba(37, 62, 94, 0.09)',
+            pointerEvents: 'none',
+            zIndex: 0,
+            willChange: 'clip-path',
+          }}
+        />
+        {[
+          { id: 'details', label: '1. Deal Details' },
+          { id: 'studio', label: '2. Proposal Writing Studio' },
+          { id: 'followups', label: `3. Follow-Ups (${followUps.length})` },
+        ].map((t) => {
+          const active = activeTab === t.id
+          return (
+            <button
+              key={t.id}
+              ref={tabMotion.registerItem(t.id)}
+              type="button"
+              onClick={() => setActiveTab(t.id)}
+              style={{
+                position: 'relative',
+                zIndex: 1,
+                padding: '7px 14px',
+                borderRadius: 7,
+                border: 'none',
+                background: 'transparent',
+                color: active ? BRAND.deepBlue : BRAND.textMuted,
+                fontSize: 12,
+                fontWeight: active ? 700 : 600,
+                cursor: 'pointer',
+              }}
+            >
+              {t.label}
+            </button>
+          )
+        })}
+      </div>
+
+      {/* 3. TAB CONTENT */}
+      {activeTab === 'details' && (
+        <form
+          onSubmit={handleSaveChanges}
+          className="crm-page-enter"
+          style={{
+            background: BRAND.white,
+            border: `1px solid ${BRAND.border}`,
+            borderRadius: 14,
+            padding: '20px 22px',
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
+            flexDirection: 'column',
+            gap: 16,
           }}
         >
-          <div
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: 12,
-              width: '100%',
-              maxWidth: 440,
-              padding: 24,
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2)',
-            }}
-          >
-            <h3 style={{ margin: '0 0 6px 0', color: pendingCloseStatus === 'Lost' ? '#b91c1c' : '#475569' }}>
-              {pendingCloseStatus === 'Lost' ? '🔴 Proposal Closed as Lost' : '⚪ Proposal Cancelled / Retracted'}
-            </h3>
-            <p style={{ margin: '0 0 16px 0', fontSize: 13, color: '#64748b' }}>
-              {pendingCloseStatus === 'Lost'
-                ? 'Select the primary factor why this engagement was not awarded to i-Capital:'
-                : 'Indicate why this RFP pursuit was withdrawn or cancelled:'}
-            </p>
+          <div className="icap-form-grid-2">
+            <div>
+              <label style={labelStyle}>Client / Procuring Institution *</label>
+              <input
+                type="text"
+                required
+                value={clientOrg}
+                onChange={(e) => setClientOrg(e.target.value)}
+                style={inputStyle}
+              />
+            </div>
 
-            <div style={{ marginBottom: 12 }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                Primary Factor <span style={{ color: '#dc2626' }}>*</span>
-              </label>
-              <select
-                value={closeoutReason}
-                onChange={(e) => setCloseoutReason(e.target.value)}
-                style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 13 }}
-              >
-                <option value="">-- Select Required Factor --</option>
-                {(pendingCloseStatus === 'Lost' ? LOSS_REASONS : CANCEL_REASONS).map((reason) => (
-                  <option key={reason} value={reason}>
-                    {reason}
+            <div>
+              <label style={labelStyle}>Strategic SBU *</label>
+              <select value={sbu} onChange={(e) => setSbu(e.target.value)} style={inputStyle}>
+                {SBU_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
                   </option>
                 ))}
               </select>
             </div>
+          </div>
 
-            <div style={{ marginBottom: 18 }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#475569', marginBottom: 4 }}>
-                {pendingCloseStatus === 'Lost' ? 'Winning Firm / Note (Optional)' : 'Context Note (Optional)'}
-              </label>
+          <div>
+            <label style={labelStyle}>Proposal / Mandate Title *</label>
+            <input
+              type="text"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              style={inputStyle}
+            />
+          </div>
+
+          <div className="icap-form-grid-3">
+            <div>
+              <label style={labelStyle}>Deal Value (ETB)</label>
               <input
-                type="text"
-                placeholder={pendingCloseStatus === 'Lost' ? 'e.g. PwC, KPMG, HST' : 'Brief explanation'}
-                value={closeoutDetail}
-                onChange={(e) => setCloseoutDetail(e.target.value)}
-                style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 13 }}
+                type="number"
+                min="0"
+                value={dealValue}
+                onChange={(e) => setDealValue(e.target.value)}
+                placeholder="e.g., 2500000"
+                style={inputStyle}
               />
             </div>
+
+            <div>
+              <label style={labelStyle}>Submission Deadline</label>
+              <input
+                type="date"
+                value={deadline}
+                onChange={(e) => setDeadline(e.target.value)}
+                style={inputStyle}
+              />
+            </div>
+
+            <div>
+              <label style={labelStyle}>Win Probability (%)</label>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={probability}
+                onChange={(e) => setProbability(e.target.value)}
+                style={inputStyle}
+              />
+            </div>
+          </div>
+
+          <div className="icap-form-grid-3">
+            <div>
+              <label style={labelStyle}>Proposal Lead / Owner</label>
+              <input
+                type="text"
+                value={owner}
+                onChange={(e) => setOwner(e.target.value)}
+                style={inputStyle}
+              />
+            </div>
+
+            <div>
+              <label style={labelStyle}>Go / No-Go Decision</label>
+              <select value={goNoGo} onChange={(e) => setGoNoGo(e.target.value)} style={inputStyle}>
+                <option value="Approved (Go)">Approved (Go)</option>
+                <option value="Pending Review">Pending Review</option>
+                <option value="No-Go">No-Go</option>
+              </select>
+            </div>
+
+            <div>
+              <label style={labelStyle}>TOR / Proposal Folder Link</label>
+              <input
+                type="url"
+                value={documentLink}
+                onChange={(e) => setDocumentLink(e.target.value)}
+                placeholder="https://drive.google.com/..."
+                style={inputStyle}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label style={labelStyle}>Notes &amp; Strategy Context</label>
+            <textarea
+              rows={3}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Key requirements, decision makers, bid bond or partner notes..."
+              style={inputStyle}
+            />
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 10,
+              paddingTop: 12,
+              borderTop: `1px solid ${BRAND.border}`,
+            }}
+          >
+            {hasSuperAdmin ? (
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleArchiveDelete}
+                style={{
+                  padding: '8px 13px',
+                  borderRadius: 8,
+                  border: `1px solid ${BRAND.orangeBorder}`,
+                  background: BRAND.orangeTint,
+                  color: BRAND.orangeDark,
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {deleting ? 'Moving…' : 'Move to Recovery Bin'}
+              </button>
+            ) : (
+              <span />
+            )}
 
             <div style={{ display: 'flex', gap: 10 }}>
               <button
                 type="button"
-                onClick={() => {
-                  setShowCloseoutModal(false)
-                  setStatus(previousStatus)
-                }}
+                className="crm-btn-secondary"
+                onClick={() => onClose?.()}
                 style={{
-                  flex: 1,
-                  padding: '9px',
-                  borderRadius: 6,
-                  border: '1px solid #cbd5e1',
-                  backgroundColor: '#ffffff',
-                  color: '#475569',
-                  fontWeight: 600,
+                  padding: '9px 15px',
+                  borderRadius: 8,
+                  border: `1px solid ${BRAND.border}`,
+                  background: BRAND.white,
+                  color: BRAND.deepBlue,
+                  fontSize: 12,
+                  fontWeight: 700,
                   cursor: 'pointer',
                 }}
               >
-                Cancel
+                Close
               </button>
               <button
-                type="button"
-                disabled={!closeoutReason}
-                onClick={handleConfirmCloseout}
+                type="submit"
+                disabled={saving}
                 style={{
-                  flex: 2,
-                  padding: '9px',
-                  borderRadius: 6,
+                  padding: '9px 18px',
+                  borderRadius: 8,
                   border: 'none',
-                  backgroundColor: !closeoutReason ? '#94a3b8' : pendingCloseStatus === 'Lost' ? '#b91c1c' : '#334155',
-                  color: '#ffffff',
+                  background: BRAND.deepBlue,
+                  color: BRAND.white,
+                  fontSize: 12,
                   fontWeight: 700,
-                  cursor: !closeoutReason ? 'not-allowed' : 'pointer',
+                  cursor: saving ? 'wait' : 'pointer',
                 }}
               >
-                Confirm Stage
+                {saving ? 'Saving…' : '✓ Save Changes'}
               </button>
             </div>
           </div>
+        </form>
+      )}
+
+      {activeTab === 'studio' && (
+        <div className="crm-page-enter">
+          <ProposalDocumentEditor
+            embedded
+            proposal={{
+              ...proposal,
+              client_organization: clientOrg,
+              opportunity_title: title,
+              sbu,
+              deal_value: parseNumberSafe(dealValue),
+            }}
+            onClose={() => setActiveTab('details')}
+          />
         </div>
       )}
 
-      {/* Document Vault Component */}
-      <ProposalDocumentEditor
-        key={`document-${proposal.id}`}
-        proposalId={proposal.id}
-      />
+      {activeTab === 'followups' && (
+        <div
+          className="crm-page-enter"
+          style={{
+            background: BRAND.white,
+            border: `1px solid ${BRAND.border}`,
+            borderRadius: 14,
+            padding: '20px 22px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 16,
+          }}
+        >
+          <form
+            onSubmit={handleAddFollowUp}
+            style={{
+              background: BRAND.canvas,
+              border: `1px solid ${BRAND.border}`,
+              borderRadius: 10,
+              padding: 14,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: BRAND.deepBlue }}>
+              Add Next Follow-Up Action
+            </div>
+            <div className="icap-form-grid-2">
+              <input
+                type="text"
+                required
+                value={fuTitle}
+                onChange={(e) => setFuTitle(e.target.value)}
+                placeholder="e.g., Confirm TOR clarification deadline with procurement"
+                style={inputStyle}
+              />
+              <input
+                type="date"
+                required
+                value={fuDate}
+                onChange={(e) => setFuDate(e.target.value)}
+                style={inputStyle}
+              />
+            </div>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                value={fuNotes}
+                onChange={(e) => setFuNotes(e.target.value)}
+                placeholder="Optional note or contact name..."
+                style={{ ...inputStyle, flex: '1 1 220px' }}
+              />
+              <button
+                type="submit"
+                disabled={savingFu}
+                style={{
+                  padding: '9px 16px',
+                  borderRadius: 8,
+                  border: 'none',
+                  background: BRAND.deepBlue,
+                  color: BRAND.white,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {savingFu ? 'Adding…' : '+ Queue Follow-Up'}
+              </button>
+            </div>
+          </form>
 
-      {/* Touchpoint Logging Form & List */}
-      <FollowUpForm
-        proposalId={proposal.id}
-        onSaved={() => setActivityVersion((version) => version + 1)}
-      />
-      <FollowUpList
-        proposalId={proposal.id}
-        activityVersion={activityVersion}
-      />
-    </section>
+          {loadingFollowUps ? (
+            <div style={{ fontSize: 12, color: BRAND.textMuted }}>Loading follow-ups…</div>
+          ) : followUps.length === 0 ? (
+            <div style={{ fontSize: 12.5, color: BRAND.textMuted, padding: '12px 4px' }}>
+              No follow-up actions logged for this mandate yet. Add one above to track it in your Follow-up Queue.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {followUps.map((f) => (
+                <div
+                  key={f.id}
+                  style={{
+                    border: `1px solid ${BRAND.border}`,
+                    borderRadius: 10,
+                    padding: '10px 14px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 8,
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: BRAND.deepBlue }}>
+                      {f.title}
+                    </div>
+                    {f.notes && (
+                      <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 2 }}>
+                        {f.notes}
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.lightBlue }}>
+                    Due: {f.due_date || f.scheduled_date || '—'} • {f.status || 'Pending'}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   )
 }
