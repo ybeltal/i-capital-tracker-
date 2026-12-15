@@ -1,7 +1,9 @@
 /**
  * THE i-CAPITAL AFRICA INSTITUTE — EXECUTIVE COMMAND CENTER (SummaryDashboard)
- * iCapGrid CRM • Calm Light-Surface Executive Design.
- * 90% crisp white/neutral surfaces + whisper-quiet i-Capital 3-color precision accents.
+ * iCapGrid CRM • Calm Light-Surface Executive Design with 3-Tier Visual Hierarchy.
+ * 1st Glance: Signed Won Realized (Spotlight Card, Josefin Sans 34px Bold)
+ * 2nd Glance: Target & Forecast Cards (Century Gothic 24px Semi-Light)
+ * 3rd Glance: Coverage & Supporting KPI Cards (Century Gothic 21px Medium)
  */
 
 import React, { useState, useEffect, useMemo, useRef } from 'react'
@@ -716,7 +718,26 @@ export default function SummaryDashboard({
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      {/* Responsive grid rule for the 1st-glance asymmetric 4-card realization row */}
+      <style>{`
+        .icap-realization-grid {
+          display: grid;
+          grid-template-columns: 1.38fr 1fr 1fr 0.92fr;
+          gap: 14px;
+        }
+        @media (max-width: 1080px) {
+          .icap-realization-grid {
+            grid-template-columns: repeat(2, 1fr);
+          }
+        }
+        @media (max-width: 640px) {
+          .icap-realization-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
+
       {/* Active SBU Filter Strip (Only Visible When Filtered) */}
       {activeSbuFilter !== 'ALL' && (
         <div
@@ -759,39 +780,27 @@ export default function SummaryDashboard({
       )}
 
       {/* ====================================================================
-          1. CALM LIGHT EXECUTIVE REALIZATION CARD (NO HEAVY DARK BLOCK)
+          1. COMMERCIAL REALIZATION HEADER + 4 INDIVIDUAL HIERARCHY CARDS
       ==================================================================== */}
-      <section
-        style={{
-          background: BRAND.white,
-          color: BRAND.deepBlue,
-          borderRadius: 14,
-          padding: '22px 26px',
-          border: `1px solid ${BRAND.border}`,
-          boxShadow: '0 1px 3px rgba(37, 62, 94, 0.04)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 20,
-        }}
-      >
-        {/* Top Row: Clean Title + Soft Period Switcher + Calm Buttons */}
+      <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {/* Clean Section Control Strip */}
         <div
           style={{
             display: 'flex',
             justifyContent: 'space-between',
-            alignItems: 'center',
+            alignItems: 'flex-end',
             flexWrap: 'wrap',
-            gap: 14,
+            gap: 12,
           }}
         >
           <div>
-            <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.55px', textTransform: 'uppercase' }}>
+            <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.65px', textTransform: 'uppercase' }}>
               The i-Capital Africa Institute • {periodMeta.subtitle} • {activeSbuFilter === 'ALL' ? 'All 4 SBUs' : activeSbuFilter}
             </div>
             <h1
               style={{
-                margin: '4px 0 0 0',
-                fontSize: 21,
+                margin: '3px 0 0 0',
+                fontSize: 20,
                 fontWeight: 700,
                 color: BRAND.deepBlue,
                 fontFamily: BRAND.fontHeading,
@@ -802,7 +811,7 @@ export default function SummaryDashboard({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {/* Calm Light-Track Period Switcher */}
+            {/* Period Switcher */}
             <div
               ref={periodMotion.containerRef}
               style={{
@@ -867,7 +876,7 @@ export default function SummaryDashboard({
                 background: BRAND.white,
                 color: BRAND.deepBlue,
                 fontSize: 11.5,
-                fontWeight: 700,
+                fontWeight: 600,
                 cursor: 'pointer',
               }}
             >
@@ -886,7 +895,7 @@ export default function SummaryDashboard({
                   background: BRAND.white,
                   color: BRAND.textMuted,
                   fontSize: 11.5,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   cursor: 'pointer',
                 }}
               >
@@ -925,7 +934,7 @@ export default function SummaryDashboard({
                       borderRadius: 7,
                       padding: '8px 10px',
                       fontSize: 12,
-                      fontWeight: 700,
+                      fontWeight: 600,
                       color: BRAND.deepBlue,
                       cursor: 'pointer',
                     }}
@@ -947,7 +956,7 @@ export default function SummaryDashboard({
                       borderRadius: 7,
                       padding: '8px 10px',
                       fontSize: 12,
-                      fontWeight: 700,
+                      fontWeight: 600,
                       color: BRAND.deepBlue,
                       cursor: 'pointer',
                     }}
@@ -970,7 +979,7 @@ export default function SummaryDashboard({
                       borderRadius: 7,
                       padding: '8px 10px',
                       fontSize: 12,
-                      fontWeight: 700,
+                      fontWeight: 600,
                       color: BRAND.deepBlue,
                       cursor: refreshing ? 'wait' : 'pointer',
                     }}
@@ -983,169 +992,234 @@ export default function SummaryDashboard({
           </div>
         </div>
 
-        {/* 4 Clean Target Realization Figures */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-            gap: 18,
-            paddingTop: 14,
-            borderTop: `1px solid ${BRAND.border}`,
-          }}
-        >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
-              <span style={{ width: 6, height: 6, borderRadius: '50%', background: BRAND.orange }} />
-              <span>SIGNED WON REALIZED</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 7, marginTop: 6 }}>
-              <span style={{ fontSize: 27, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
-                <AnimatedNumber value={metrics.wonValue} format={formatEtbShort} />
-              </span>
-              <span
+        {/* 4 Individual Cards with Deliberate 1st -> 2nd -> 3rd Glance Typography */}
+        <div className="icap-realization-grid crm-stagger-grid">
+          {/* CARD 1 (1ST GLANCE SPOTLIGHT): Signed Won Realized — Josefin Sans 34px Bold */}
+          <div
+            className="crm-hover-card"
+            style={{
+              background: BRAND.lightBlueTint,
+              border: `1.5px solid ${BRAND.lightBlueBorder}`,
+              borderRadius: 14,
+              padding: '18px 20px 16px 20px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              gap: 12,
+              boxShadow: '0 4px 14px rgba(37, 62, 94, 0.06)',
+            }}
+          >
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 10.5, fontWeight: 700, color: BRAND.deepBlue, letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: BRAND.orange }} />
+                  Signed Won Realized
+                </span>
+                <span
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    color: BRAND.orangeDark,
+                    background: BRAND.white,
+                    border: `1px solid ${BRAND.orangeBorder}`,
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                  }}
+                >
+                  {metrics.realizedPct.toFixed(1)}% of goal
+                </span>
+              </div>
+
+              <div
                 style={{
-                  fontSize: 11,
+                  fontSize: 34,
                   fontWeight: 700,
-                  color: BRAND.orangeDark,
-                  background: BRAND.orangeTint,
-                  border: `1px solid ${BRAND.orangeBorder}`,
-                  padding: '1px 6px',
-                  borderRadius: 999,
+                  lineHeight: 1.1,
+                  color: BRAND.deepBlue,
+                  marginTop: 10,
+                  fontFamily: BRAND.fontHeading,
+                  letterSpacing: '-0.02em',
                 }}
               >
-                {metrics.realizedPct.toFixed(1)}%
-              </span>
+                <AnimatedNumber value={metrics.wonValue} format={formatEtbShort} />
+              </div>
+
+              <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 4 }}>
+                <strong style={{ color: BRAND.deepBlue }}>{metrics.wonCount}</strong> contracted mandates • Remaining: {formatEtbShort(Math.max(metrics.periodTarget - metrics.wonValue, 0))}
+              </div>
             </div>
-            <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
-              {metrics.wonCount} contracted mandates
+
+            {/* Embedded Compact Realization Progress Bar */}
+            <div>
+              <div
+                style={{
+                  height: 6,
+                  width: '100%',
+                  background: 'rgba(37, 62, 94, 0.10)',
+                  borderRadius: 999,
+                  overflow: 'hidden',
+                  position: 'relative',
+                }}
+              >
+                <div
+                  key={`forecast-${period}-${activeSbuFilter}`}
+                  className="crm-bar-grow-x"
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: `${forecastBarWidth}%`,
+                    background: BRAND.lightBlue,
+                    borderRadius: 999,
+                  }}
+                />
+                <div
+                  key={`won-${period}-${activeSbuFilter}`}
+                  className="crm-bar-grow-x"
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: `${wonBarWidth}%`,
+                    background: BRAND.orange,
+                    borderRadius: 999,
+                    animationDelay: '100ms',
+                  }}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 5, fontSize: 10, color: BRAND.textMuted }}>
+                <span>● Won ({metrics.realizedPct.toFixed(1)}%)</span>
+                <span>● Forecast ({metrics.weightedPct.toFixed(1)}%)</span>
+              </div>
             </div>
           </div>
 
-          <div>
-            <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
-              PERIOD REVENUE TARGET
+          {/* CARD 2 (2ND GLANCE): Period Revenue Target — Century Gothic 24px Regular/Medium */}
+          <div
+            className="crm-hover-card"
+            style={{
+              background: BRAND.white,
+              border: `1px solid ${BRAND.border}`,
+              borderRadius: 14,
+              padding: '18px 20px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.55px', textTransform: 'uppercase' }}>
+              Period Revenue Target
             </div>
-            <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
+
+            <div
+              style={{
+                fontSize: 24,
+                fontWeight: 500,
+                color: BRAND.deepBlue,
+                marginTop: 12,
+                fontFamily: BRAND.fontBody,
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
               <AnimatedNumber value={metrics.periodTarget} format={formatEtbShort} />
             </div>
-            <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
+
+            <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${BRAND.surfaceSubtle}` }}>
               Annual baseline: {formatEtbShort(metrics.annualBaseline)}
             </div>
           </div>
 
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
-              <span style={{ width: 6, height: 6, borderRadius: '50%', background: BRAND.lightBlue }} />
-              <span>WEIGHTED FORECAST</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 7, marginTop: 6 }}>
-              <span style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
-                <AnimatedNumber value={metrics.weightedForecast} format={formatEtbShort} />
+          {/* CARD 3 (2ND GLANCE): Weighted Forecast — Century Gothic 24px Regular/Medium */}
+          <div
+            className="crm-hover-card"
+            style={{
+              background: BRAND.white,
+              border: `1px solid ${BRAND.border}`,
+              borderRadius: 14,
+              padding: '18px 20px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 10, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.55px', textTransform: 'uppercase' }}>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: BRAND.lightBlue }} />
+                Weighted Forecast
               </span>
-              <span style={{ fontSize: 11.5, fontWeight: 700, color: BRAND.lightBlue }}>
-                ({metrics.weightedPct.toFixed(1)}%)
+              <span style={{ fontSize: 11, fontWeight: 600, color: BRAND.lightBlue }}>
+                {metrics.weightedPct.toFixed(1)}%
               </span>
             </div>
-            <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
+
+            <div
+              style={{
+                fontSize: 24,
+                fontWeight: 500,
+                color: BRAND.deepBlue,
+                marginTop: 12,
+                fontFamily: BRAND.fontBody,
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              <AnimatedNumber value={metrics.weightedForecast} format={formatEtbShort} />
+            </div>
+
+            <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${BRAND.surfaceSubtle}` }}>
               Stage-probability adjusted
             </div>
           </div>
 
-          <div>
-            <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
-              PIPELINE COVERAGE
+          {/* CARD 4 (3RD GLANCE): Pipeline Coverage — Century Gothic 22px Medium */}
+          <div
+            className="crm-hover-card"
+            style={{
+              background: BRAND.white,
+              border: `1px solid ${BRAND.border}`,
+              borderRadius: 14,
+              padding: '18px 20px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.55px', textTransform: 'uppercase' }}>
+              Pipeline Coverage
             </div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 6 }}>
-              <span style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 12 }}>
+              <span
+                style={{
+                  fontSize: 23,
+                  fontWeight: 500,
+                  color: BRAND.deepBlue,
+                  fontFamily: BRAND.fontBody,
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              >
                 <AnimatedNumber value={metrics.coverageRatio} format={(v) => `${v.toFixed(2)}×`} />
               </span>
-              <span style={{ fontSize: 11.5, color: BRAND.textMuted }}>/ 3.0× Goal</span>
+              <span style={{ fontSize: 11.5, color: BRAND.textMuted }}>/ 3.0× goal</span>
             </div>
-            <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
-              Active pipeline vs. target gap
-            </div>
-          </div>
-        </div>
 
-        {/* Slender 6px Realization Track */}
-        <div>
-          <div
-            style={{
-              height: 6,
-              width: '100%',
-              background: BRAND.surfaceSubtle,
-              borderRadius: 999,
-              overflow: 'hidden',
-              position: 'relative',
-            }}
-          >
-            <div
-              key={`forecast-${period}-${activeSbuFilter}`}
-              className="crm-bar-grow-x"
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: `${forecastBarWidth}%`,
-                background: BRAND.lightBlue,
-                borderRadius: 999,
-                transition: 'width 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
-              }}
-            />
-            <div
-              key={`won-${period}-${activeSbuFilter}`}
-              className="crm-bar-grow-x"
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: `${wonBarWidth}%`,
-                background: BRAND.orange,
-                borderRadius: 999,
-                animationDelay: '120ms',
-                transition: 'width 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
-              }}
-            />
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: 8,
-              marginTop: 8,
-              fontSize: 11,
-              color: BRAND.textMuted,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ width: 7, height: 7, borderRadius: '50%', background: BRAND.orange }} />
-                Signed Won ({formatEtbFull(metrics.wonValue)})
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ width: 7, height: 7, borderRadius: '50%', background: BRAND.lightBlue }} />
-                Weighted Forecast ({formatEtbFull(metrics.weightedForecast)})
-              </span>
+            <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${BRAND.surfaceSubtle}` }}>
+              Active pipeline vs. gap
             </div>
-            <span>Remaining to Target: {formatEtbShort(Math.max(metrics.periodTarget - metrics.wonValue, 0))}</span>
           </div>
         </div>
       </section>
 
       {/* ====================================================================
-          2. QUIET "NEEDS ATTENTION" PILL BAR (6px PRECISION DOT ONLY)
+          2. QUIET "NEEDS ATTENTION" PILL BAR (ACTIVE ALERTS ONLY)
       ==================================================================== */}
       <section
         style={{
           background: BRAND.white,
           border: `1px solid ${BRAND.border}`,
           borderRadius: 12,
-          padding: '10px 16px',
+          padding: '9px 16px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -1156,7 +1230,7 @@ export default function SummaryDashboard({
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <span
             style={{
-              fontSize: 10.5,
+              fontSize: 10,
               fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: '0.6px',
@@ -1167,7 +1241,7 @@ export default function SummaryDashboard({
           </span>
 
           {activeAlerts.length === 0 ? (
-            <span style={{ fontSize: 12, color: BRAND.deepBlue, fontWeight: 600 }}>
+            <span style={{ fontSize: 12, color: BRAND.deepBlue }}>
               All clear — no pending SMEAL approvals, overdue bids, or expiring MOUs.
             </span>
           ) : (
@@ -1181,13 +1255,13 @@ export default function SummaryDashboard({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 7,
-                  padding: '5px 11px',
+                  padding: '4px 11px',
                   borderRadius: 999,
                   background: BRAND.canvas,
                   border: `1px solid ${BRAND.border}`,
                   color: BRAND.deepBlue,
                   fontSize: 11.5,
-                  fontWeight: 600,
+                  fontWeight: 500,
                   cursor: 'pointer',
                 }}
               >
@@ -1202,14 +1276,14 @@ export default function SummaryDashboard({
       </section>
 
       {/* ====================================================================
-          3. FOUR CRISP, NON-REPEATING KPI CARDS
+          3. FOUR SUPPORTING KPI CARDS (3RD GLANCE — LIGHTER & SMALLER)
       ==================================================================== */}
       <section
         className="crm-stagger-grid"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: 16,
+          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+          gap: 14,
         }}
       >
         <button
@@ -1220,19 +1294,28 @@ export default function SummaryDashboard({
             textAlign: 'left',
             background: BRAND.white,
             borderRadius: 12,
-            padding: '18px 20px',
+            padding: '15px 18px',
             border: `1px solid ${BRAND.border}`,
             cursor: 'pointer',
           }}
         >
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.45px' }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.45px' }}>
             ACTIVE BID PIPELINE
           </div>
-          <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 8, fontFamily: BRAND.fontHeading }}>
+          <div
+            style={{
+              fontSize: 20,
+              fontWeight: 600,
+              color: BRAND.deepBlue,
+              marginTop: 6,
+              fontFamily: BRAND.fontBody,
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
             <AnimatedNumber value={metrics.activeValue} format={formatEtbShort} />
           </div>
-          <div style={{ fontSize: 11.5, color: BRAND.textMuted, fontWeight: 600, marginTop: 5 }}>
-            <strong style={{ color: BRAND.lightBlue }}>{metrics.activeCount}</strong> open bids • {metrics.activeLeadsCount} leads in intake
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 4 }}>
+            <span style={{ color: BRAND.lightBlue, fontWeight: 600 }}>{metrics.activeCount} open bids</span> • {metrics.activeLeadsCount} leads
           </div>
         </button>
 
@@ -1244,19 +1327,28 @@ export default function SummaryDashboard({
             textAlign: 'left',
             background: BRAND.white,
             borderRadius: 12,
-            padding: '18px 20px',
+            padding: '15px 18px',
             border: `1px solid ${BRAND.border}`,
             cursor: 'pointer',
           }}
         >
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.45px' }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.45px' }}>
             TRUE DECISION WIN RATE
           </div>
-          <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 8, fontFamily: BRAND.fontHeading }}>
+          <div
+            style={{
+              fontSize: 20,
+              fontWeight: 600,
+              color: BRAND.deepBlue,
+              marginTop: 6,
+              fontFamily: BRAND.fontBody,
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
             <AnimatedNumber value={metrics.trueWinRate} format={(v) => `${Math.round(v)}%`} />
           </div>
-          <div style={{ fontSize: 11.5, color: BRAND.textMuted, fontWeight: 600, marginTop: 5 }}>
-            {metrics.wonCount} Won vs {metrics.lostCount} Lost ({metrics.cancelledCount} Cancelled)
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 4 }}>
+            {metrics.wonCount} Won vs {metrics.lostCount} Lost • View Venn →
           </div>
         </button>
 
@@ -1268,19 +1360,28 @@ export default function SummaryDashboard({
             textAlign: 'left',
             background: BRAND.white,
             borderRadius: 12,
-            padding: '18px 20px',
+            padding: '15px 18px',
             border: `1px solid ${BRAND.border}`,
             cursor: 'pointer',
           }}
         >
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.45px' }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.45px' }}>
             SIGNED PROJECTS DELIVERY
           </div>
-          <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 8, fontFamily: BRAND.fontHeading }}>
+          <div
+            style={{
+              fontSize: 20,
+              fontWeight: 600,
+              color: BRAND.deepBlue,
+              marginTop: 6,
+              fontFamily: BRAND.fontBody,
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
             <AnimatedNumber value={metrics.totalProjects} format={(v) => `${Math.round(v)} Projects`} />
           </div>
-          <div style={{ fontSize: 11.5, color: BRAND.textMuted, fontWeight: 600, marginTop: 5 }}>
-            <strong style={{ color: BRAND.lightBlue }}>{metrics.activeProjects}</strong> Active • {formatEtbShort(metrics.signedProjectsValue)}
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 4 }}>
+            <span style={{ color: BRAND.lightBlue, fontWeight: 600 }}>{metrics.activeProjects} Active</span> • {formatEtbShort(metrics.signedProjectsValue)}
           </div>
         </button>
 
@@ -1292,25 +1393,34 @@ export default function SummaryDashboard({
             textAlign: 'left',
             background: BRAND.white,
             borderRadius: 12,
-            padding: '18px 20px',
+            padding: '15px 18px',
             border: `1px solid ${BRAND.border}`,
             cursor: 'pointer',
           }}
         >
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.45px' }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.45px' }}>
             TARGET ACCOUNT COVERAGE
           </div>
-          <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 8, fontFamily: BRAND.fontHeading }}>
+          <div
+            style={{
+              fontSize: 20,
+              fontWeight: 600,
+              color: BRAND.deepBlue,
+              marginTop: 6,
+              fontFamily: BRAND.fontBody,
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
             <AnimatedNumber value={metrics.clientsCount} format={(v) => `${Math.round(v)} Accounts`} />
           </div>
-          <div style={{ fontSize: 11.5, color: BRAND.textMuted, fontWeight: 600, marginTop: 5 }}>
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 4 }}>
             {metrics.partnersCount} JV Partners • {metrics.pendingFollowUps} Follow-ups
           </div>
         </button>
       </section>
 
       {/* ====================================================================
-          4. TABBED ANALYTICS WORKSPACE (SOFT SEGMENTED CONTROL)
+          4. TABBED ANALYTICS WORKSPACE (OVERVIEW | VENN & VELOCITY DIAGRAM)
       ==================================================================== */}
       <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div
@@ -1350,7 +1460,7 @@ export default function SummaryDashboard({
             />
             {[
               { id: 'overview', label: 'Commercial & SBU Overview' },
-              { id: 'velocity', label: 'Win Rate & Stage Velocity' },
+              { id: 'velocity', label: 'Win Rate Venn & Stage Velocity' },
             ].map((t) => {
               const active = analyticsTab === t.id
               return (
@@ -1368,7 +1478,7 @@ export default function SummaryDashboard({
                     background: 'transparent',
                     color: active ? BRAND.deepBlue : BRAND.textMuted,
                     fontSize: 12,
-                    fontWeight: 700,
+                    fontWeight: active ? 700 : 600,
                     cursor: 'pointer',
                   }}
                 >
@@ -1389,7 +1499,7 @@ export default function SummaryDashboard({
               background: BRAND.white,
               color: BRAND.deepBlue,
               fontSize: 11.5,
-              fontWeight: 700,
+              fontWeight: 600,
               cursor: 'pointer',
             }}
           >
@@ -1447,13 +1557,13 @@ export default function SummaryDashboard({
                           marginBottom: 6,
                         }}
                       >
-                        <span style={{ fontWeight: 700, color: BRAND.deepBlue }}>
+                        <span style={{ fontWeight: 600, color: BRAND.deepBlue }}>
                           {stage.label}{' '}
-                          <span style={{ color: BRAND.textMuted, fontWeight: 600, fontSize: 11.5 }}>
+                          <span style={{ color: BRAND.textMuted, fontWeight: 500, fontSize: 11.5 }}>
                             ({stage.count})
                           </span>
                         </span>
-                        <span style={{ fontWeight: 700, color: BRAND.deepBlue }}>
+                        <span style={{ fontWeight: 600, color: BRAND.deepBlue, fontVariantNumeric: 'tabular-nums' }}>
                           {formatEtbShort(stage.value)}
                         </span>
                       </div>
@@ -1571,7 +1681,7 @@ export default function SummaryDashboard({
                 </div>
               </div>
 
-              {/* Restrained 3-Color Grouped Vertical Bar Chart */}
+              {/* 3-Color Grouped Vertical Bar Chart */}
               <div
                 key={`sbu-bars-${period}-${chartMode}-${activeSbuFilter}`}
                 style={{
@@ -1631,7 +1741,7 @@ export default function SummaryDashboard({
                       <div
                         style={{
                           fontSize: 9.5,
-                          fontWeight: 700,
+                          fontWeight: 600,
                           color: BRAND.textMuted,
                           marginBottom: 4,
                           whiteSpace: 'nowrap',

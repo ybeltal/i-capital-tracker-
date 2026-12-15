@@ -1,6 +1,9 @@
 /**
- * THE i-CAPITAL AFRICA INSTITUTE — TRUE DECISION-BASED WIN RATE & STAGE VELOCITY
- * iCapGrid CRM • Calm Light-Surface Executive Design.
+ * THE i-CAPITAL AFRICA INSTITUTE — WIN RATE VENN DIAGRAM & STAGE VELOCITY
+ * iCapGrid CRM • Calm 3-Color Executive Visual Analytics (#253E5E, #4A7DBC, #F78019).
+ * Replaces plain KPI boxes with:
+ * 1. Interactive SVG Decision-Scope Venn Diagram (In-Flight vs. Under Review vs. Concluded vs. Won)
+ * 2. Animated SVG Win-Rate Donut Ring + 4-Node Stage Velocity & Dwell Timeline
  */
 
 import React, { useState, useEffect, useMemo } from 'react'
@@ -68,12 +71,22 @@ function classifyDeal(deal) {
   ) {
     return 'under_review'
   }
-  return 'active_prep'
+  if (
+    combined.includes('draft') ||
+    combined.includes('prep') ||
+    combined.includes('writing') ||
+    combined.includes('in progress') ||
+    combined.includes('2.')
+  ) {
+    return 'drafting'
+  }
+  return 'tor_intake'
 }
 
 export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
   const [deals, setDeals] = useState([])
   const [loading, setLoading] = useState(true)
+  const [activeZone, setActiveZone] = useState('won') // 'inflight' | 'review' | 'concluded' | 'won'
 
   useEffect(() => {
     let mounted = true
@@ -94,10 +107,11 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
           : []
 
       const rank = (cat) => {
-        if (cat === 'won') return 5
-        if (cat === 'lost') return 4
-        if (cat === 'cancelled') return 3
-        if (cat === 'under_review') return 2
+        if (cat === 'won') return 6
+        if (cat === 'lost') return 5
+        if (cat === 'cancelled') return 4
+        if (cat === 'under_review') return 3
+        if (cat === 'drafting') return 2
         return 1
       }
 
@@ -149,7 +163,8 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
     let lost = 0
     let cancelled = 0
     let underReview = 0
-    let activePrep = 0
+    let drafting = 0
+    let torIntake = 0
     let dwellSum = 0
     let dwellCount = 0
 
@@ -164,9 +179,10 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
       else if (cat === 'lost') lost += 1
       else if (cat === 'cancelled') cancelled += 1
       else if (cat === 'under_review') underReview += 1
-      else activePrep += 1
+      else if (cat === 'drafting') drafting += 1
+      else torIntake += 1
 
-      if (cat === 'active_prep' || cat === 'under_review') {
+      if (cat === 'tor_intake' || cat === 'drafting' || cat === 'under_review') {
         const refDate = d.updated_at || d.created_at
         if (refDate) {
           const dt = new Date(refDate).getTime()
@@ -179,10 +195,12 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
       }
     }
 
+    const activePrep = torIntake + drafting
     const concluded = won + lost
+    const inFlightTotal = activePrep + underReview
     const winRatePct = concluded > 0 ? Math.round((won / concluded) * 100) : 0
     const avgDwell = dwellCount > 0 ? Math.round(dwellSum / dwellCount) : 0
-    const totalActiveAndDecided = Math.max(won + lost + underReview + activePrep, 1)
+    const totalTracked = Math.max(won + lost + underReview + activePrep, 1)
 
     return {
       won,
@@ -191,13 +209,44 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
       concluded,
       winRatePct,
       underReview,
+      drafting,
+      torIntake,
       activePrep,
+      inFlightTotal,
       avgDwell,
-      wonShare: (won / totalActiveAndDecided) * 100,
-      reviewShare: (underReview / totalActiveAndDecided) * 100,
-      prepShare: (activePrep / totalActiveAndDecided) * 100,
+      totalTracked,
     }
   }, [deals, activeSbuFilter])
+
+  const zoneMeta = useMemo(
+    () => ({
+      inflight: {
+        title: 'Active TOR & Proposal Drafting',
+        count: stats.activePrep,
+        dot: BRAND.lightBlue,
+        detail: `${stats.torIntake} in TOR / Go-No-Go + ${stats.drafting} in Proposal Drafting. Excluded from Win Rate until formally decided.`,
+      },
+      review: {
+        title: 'Submitted / Under Client Review (Decision Bridge)',
+        count: stats.underReview,
+        dot: BRAND.lightBlue,
+        detail: `Submitted bids awaiting client evaluation. Kept outside the Win Rate denominator so pending bids never artificially depress win rate.`,
+      },
+      concluded: {
+        title: 'Concluded Client Decisions (Denominator)',
+        count: stats.concluded,
+        dot: BRAND.deepBlue,
+        detail: `${stats.won} Won + ${stats.lost} Lost (${stats.cancelled} Cancelled excluded). Forms the exact governance denominator.`,
+      },
+      won: {
+        title: 'Signed Wins (Numerator)',
+        count: stats.won,
+        dot: BRAND.orange,
+        detail: `${stats.won} of ${stats.concluded} concluded mandates converted into signed contracts (${stats.winRatePct}% True Decision Win Rate).`,
+      },
+    }),
+    [stats]
+  )
 
   if (loading) {
     return (
@@ -205,205 +254,473 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
         style={{
           background: BRAND.white,
           borderRadius: 14,
-          padding: 32,
+          padding: 36,
           border: `1px solid ${BRAND.border}`,
           textAlign: 'center',
           color: BRAND.textMuted,
           fontSize: 12.5,
         }}
       >
-        Calculating win-rate &amp; stage velocity…
+        Rendering Win Rate Venn &amp; Stage Velocity…
       </div>
     )
   }
 
+  // Donut Ring SVG math
+  const radius = 52
+  const circumference = 2 * Math.PI * radius
+  const dashOffset = circumference * (1 - Math.min(100, Math.max(0, stats.winRatePct)) / 100)
+  const currentInspector = zoneMeta[activeZone] || zoneMeta.won
+
+  const velocityNodes = [
+    { step: '01', label: 'TOR / Intake', count: stats.torIntake, color: BRAND.lightBlue },
+    { step: '02', label: 'Drafting', count: stats.drafting, color: BRAND.lightBlue },
+    { step: '03', label: 'Under Review', count: stats.underReview, color: BRAND.deepBlue },
+    { step: '04', label: 'Signed Win', count: stats.won, color: BRAND.orange },
+  ]
+
   return (
     <section
       style={{
-        background: BRAND.white,
-        borderRadius: 14,
-        padding: '22px 24px',
-        border: `1px solid ${BRAND.border}`,
-        display: 'flex',
-        flexDirection: 'column',
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(390px, 1fr))',
         gap: 18,
       }}
     >
+      {/* ====================================================================
+          LEFT CARD: INTERACTIVE DECISION-SCOPE VENN DIAGRAM (SVG)
+      ==================================================================== */}
       <div
+        className="crm-hover-card"
         style={{
+          background: BRAND.white,
+          borderRadius: 14,
+          padding: '22px 24px',
+          border: `1px solid ${BRAND.border}`,
           display: 'flex',
+          flexDirection: 'column',
           justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 10,
+          gap: 14,
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+              Decision-Scope Venn Diagram
+            </h3>
+            <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
+              Hover or click any region to inspect how pending bids separate from concluded decisions
+            </div>
+          </div>
+          <span
+            style={{
+              fontSize: 10,
+              fontWeight: 700,
+              background: BRAND.canvas,
+              color: BRAND.textMuted,
+              border: `1px solid ${BRAND.border}`,
+              padding: '3px 9px',
+              borderRadius: 999,
+            }}
+          >
+            Won ÷ Concluded
+          </span>
+        </div>
+
+        {/* Interactive Calm 3-Color SVG Venn Diagram */}
+        <div style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
+          <svg
+            viewBox="0 0 460 226"
+            role="img"
+            aria-label="Decision-Scope Venn Diagram comparing In-Flight Pipeline, Under Review, Concluded Decisions, and Signed Wins"
+            style={{ width: '100%', maxWidth: 460, height: 'auto', overflow: 'visible' }}
+          >
+            {/* Left Circle: Active / In-Flight Pipeline (Light Blue) */}
+            <g
+              onMouseEnter={() => setActiveZone('inflight')}
+              onClick={() => setActiveZone('inflight')}
+              style={{ cursor: 'pointer' }}
+            >
+              <circle
+                cx="154"
+                cy="114"
+                r="88"
+                fill="rgba(74, 125, 188, 0.12)"
+                stroke={activeZone === 'inflight' ? BRAND.lightBlue : 'rgba(74, 125, 188, 0.45)'}
+                strokeWidth={activeZone === 'inflight' ? 2.2 : 1.3}
+              />
+              <text
+                x="118"
+                y="96"
+                textAnchor="middle"
+                fill={BRAND.textMuted}
+                fontSize="9.5"
+                fontWeight="700"
+                style={{ fontFamily: BRAND.fontBody, letterSpacing: '0.5px' }}
+              >
+                IN-FLIGHT PREP
+              </text>
+              <text
+                x="118"
+                y="124"
+                textAnchor="middle"
+                fill={BRAND.deepBlue}
+                fontSize="24"
+                fontWeight="600"
+                style={{ fontFamily: BRAND.fontBody }}
+              >
+                {stats.activePrep}
+              </text>
+              <text
+                x="118"
+                y="141"
+                textAnchor="middle"
+                fill={BRAND.textMuted}
+                fontSize="9.5"
+                style={{ fontFamily: BRAND.fontBody }}
+              >
+                TOR &amp; Drafting
+              </text>
+            </g>
+
+            {/* Right Circle: Concluded Decisions (Deep Blue) */}
+            <g
+              onMouseEnter={() => setActiveZone('concluded')}
+              onClick={() => setActiveZone('concluded')}
+              style={{ cursor: 'pointer' }}
+            >
+              <circle
+                cx="306"
+                cy="114"
+                r="88"
+                fill="rgba(37, 62, 94, 0.08)"
+                stroke={activeZone === 'concluded' ? BRAND.deepBlue : 'rgba(37, 62, 94, 0.38)'}
+                strokeWidth={activeZone === 'concluded' ? 2.2 : 1.3}
+              />
+              <text
+                x="332"
+                y="49"
+                textAnchor="middle"
+                fill={BRAND.textMuted}
+                fontSize="9.5"
+                fontWeight="700"
+                style={{ fontFamily: BRAND.fontBody, letterSpacing: '0.45px' }}
+              >
+                CONCLUDED ({stats.concluded})
+              </text>
+              <text
+                x="362"
+                y="182"
+                textAnchor="middle"
+                fill={BRAND.textMuted}
+                fontSize="9.5"
+                style={{ fontFamily: BRAND.fontBody }}
+              >
+                Lost: {stats.lost}
+              </text>
+            </g>
+
+            {/* Center Overlap Bridge: Submitted / Under Review */}
+            <g
+              onMouseEnter={() => setActiveZone('review')}
+              onClick={() => setActiveZone('review')}
+              style={{ cursor: 'pointer' }}
+            >
+              <rect
+                x="198"
+                y="84"
+                width="64"
+                height="60"
+                rx="12"
+                fill={BRAND.white}
+                fillOpacity="0.92"
+                stroke={activeZone === 'review' ? BRAND.lightBlue : BRAND.border}
+                strokeWidth={activeZone === 'review' ? 1.8 : 1}
+              />
+              <text
+                x="230"
+                y="102"
+                textAnchor="middle"
+                fill={BRAND.textMuted}
+                fontSize="8.5"
+                fontWeight="700"
+                style={{ fontFamily: BRAND.fontBody }}
+              >
+                REVIEW
+              </text>
+              <text
+                x="230"
+                y="124"
+                textAnchor="middle"
+                fill={BRAND.deepBlue}
+                fontSize="18"
+                fontWeight="600"
+                style={{ fontFamily: BRAND.fontBody }}
+              >
+                {stats.underReview}
+              </text>
+              <text
+                x="230"
+                y="137"
+                textAnchor="middle"
+                fill={BRAND.lightBlue}
+                fontSize="8"
+                fontWeight="600"
+                style={{ fontFamily: BRAND.fontBody }}
+              >
+                Pending
+              </text>
+            </g>
+
+            {/* Nested Spotlight Circle inside Concluded: Signed Wins (Orange Accent) */}
+            <g
+              onMouseEnter={() => setActiveZone('won')}
+              onClick={() => setActiveZone('won')}
+              style={{ cursor: 'pointer' }}
+            >
+              <circle
+                cx="322"
+                cy="116"
+                r="48"
+                fill="rgba(247, 128, 25, 0.13)"
+                stroke={BRAND.orange}
+                strokeWidth={activeZone === 'won' ? 2.4 : 1.5}
+              />
+              <text
+                x="322"
+                y="101"
+                textAnchor="middle"
+                fill={BRAND.orangeDark}
+                fontSize="9"
+                fontWeight="700"
+                style={{ fontFamily: BRAND.fontBody, letterSpacing: '0.5px' }}
+              >
+                SIGNED WON
+              </text>
+              <text
+                x="322"
+                y="128"
+                textAnchor="middle"
+                fill={BRAND.deepBlue}
+                fontSize="24"
+                fontWeight="700"
+                style={{ fontFamily: BRAND.fontHeading }}
+              >
+                {stats.won}
+              </text>
+              <text
+                x="322"
+                y="144"
+                textAnchor="middle"
+                fill={BRAND.orangeDark}
+                fontSize="9.5"
+                fontWeight="700"
+                style={{ fontFamily: BRAND.fontBody }}
+              >
+                {stats.winRatePct}% win
+              </text>
+            </g>
+
+            {/* Subtle Footer Note inside SVG */}
+            <text
+              x="230"
+              y="218"
+              textAnchor="middle"
+              fill={BRAND.textMuted}
+              fontSize="9.5"
+              style={{ fontFamily: BRAND.fontBody }}
+            >
+              {stats.cancelled} Cancelled mandates excluded from both circles
+            </text>
+          </svg>
+        </div>
+
+        {/* Live Region Inspector Caption */}
+        <div
+          style={{
+            background: BRAND.canvas,
+            border: `1px solid ${BRAND.border}`,
+            borderRadius: 10,
+            padding: '10px 13px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 3,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 12, fontWeight: 700, color: BRAND.deepBlue }}>
+              <span style={{ width: 7, height: 7, borderRadius: '50%', background: currentInspector.dot }} />
+              {currentInspector.title}
+            </span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: BRAND.deepBlue }}>
+              {currentInspector.count} bids
+            </span>
+          </div>
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, lineHeight: 1.45 }}>
+            {currentInspector.detail}
+          </div>
+        </div>
+      </div>
+
+      {/* ====================================================================
+          RIGHT CARD: WIN-RATE DONUT GAUGE + STAGE VELOCITY TIMELINE
+      ==================================================================== */}
+      <div
+        className="crm-hover-card"
+        style={{
+          background: BRAND.white,
+          borderRadius: 14,
+          padding: '22px 24px',
+          border: `1px solid ${BRAND.border}`,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          gap: 18,
         }}
       >
         <div>
           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
-            True Decision-Based Win Rate &amp; Stage Velocity
+            Win-Rate Gauge &amp; Stage Velocity
           </h3>
           <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
-            Separates pending &quot;Under Review&quot; bids from concluded decisions (Won ÷ [Won + Lost]) for board-accurate reporting.
+            Concluded conversion efficiency paired with active stage dwell pace
           </div>
         </div>
 
-        <span
-          style={{
-            fontSize: 10.5,
-            fontWeight: 700,
-            background: BRAND.canvas,
-            color: BRAND.textMuted,
-            border: `1px solid ${BRAND.border}`,
-            padding: '4px 10px',
-            borderRadius: 999,
-          }}
-        >
-          Formula: Won ÷ Concluded Bids
-        </span>
-      </div>
-
-      <div
-        className="crm-stagger-grid"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-          gap: 14,
-        }}
-      >
-        <div
-          style={{
-            background: BRAND.canvas,
-            border: `1px solid ${BRAND.border}`,
-            borderRadius: 10,
-            padding: '16px 18px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, textTransform: 'uppercase' }}>
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: BRAND.orange }} />
-            <span>True Decided Win Rate</span>
-          </div>
-          <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
-            <AnimatedNumber value={stats.winRatePct} format={(v) => `${Math.round(v)}%`} />
-          </div>
-          <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 4 }}>
-            {stats.won} Won vs. {stats.lost} Lost ({stats.concluded} concluded)
-          </div>
-        </div>
-
-        <div
-          style={{
-            background: BRAND.canvas,
-            border: `1px solid ${BRAND.border}`,
-            borderRadius: 10,
-            padding: '16px 18px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, textTransform: 'uppercase' }}>
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: BRAND.lightBlue }} />
-            <span>Submitted / Under Review</span>
-          </div>
-          <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
-            <AnimatedNumber value={stats.underReview} />
-          </div>
-          <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 4 }}>
-            Excluded from win-rate until client decision
-          </div>
-        </div>
-
-        <div
-          style={{
-            background: BRAND.canvas,
-            border: `1px solid ${BRAND.border}`,
-            borderRadius: 10,
-            padding: '16px 18px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, textTransform: 'uppercase' }}>
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: BRAND.deepBlue }} />
-            <span>Active TOR &amp; Drafting</span>
-          </div>
-          <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
-            <AnimatedNumber value={stats.activePrep} />
-          </div>
-          <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 4 }}>
-            Mandates currently in qualification &amp; proposal prep
-          </div>
-        </div>
-
-        <div
-          style={{
-            background: BRAND.canvas,
-            border: `1px solid ${BRAND.border}`,
-            borderRadius: 10,
-            padding: '16px 18px',
-          }}
-        >
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, textTransform: 'uppercase' }}>
-            Avg. Stage Dwell Time
-          </div>
-          <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
-            <AnimatedNumber value={stats.avgDwell} format={(v) => `${Math.round(v)} Days`} />
-          </div>
-          <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 4 }}>
-            Average age across open pipeline mandates
-          </div>
-        </div>
-      </div>
-
-      {/* Slender Composition Bar */}
-      <div style={{ paddingTop: 4 }}>
-        <div
-          style={{
-            height: 7,
-            width: '100%',
-            background: BRAND.surfaceSubtle,
-            borderRadius: 999,
-            overflow: 'hidden',
-            display: 'flex',
-          }}
-        >
-          <div
-            className="crm-bar-grow-x"
-            title={`Signed Won: ${stats.won}`}
-            style={{ width: `${stats.wonShare}%`, background: BRAND.orange }}
-          />
-          <div
-            className="crm-bar-grow-x"
-            title={`Submitted / Under Review: ${stats.underReview}`}
-            style={{ width: `${stats.reviewShare}%`, background: BRAND.lightBlue, animationDelay: '80ms' }}
-          />
-          <div
-            className="crm-bar-grow-x"
-            title={`Active TOR & Drafting: ${stats.activePrep}`}
-            style={{ width: `${stats.prepShare}%`, background: BRAND.deepBlue, animationDelay: '160ms' }}
-          />
-        </div>
+        {/* Top Half: Donut Ring + Concise Metric Breakdown */}
         <div
           style={{
             display: 'flex',
-            gap: 18,
+            alignItems: 'center',
+            gap: 22,
             flexWrap: 'wrap',
-            marginTop: 8,
-            fontSize: 11,
-            fontWeight: 600,
-            color: BRAND.textMuted,
+            background: BRAND.canvas,
+            border: `1px solid ${BRAND.border}`,
+            borderRadius: 12,
+            padding: '14px 18px',
           }}
         >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ width: 8, height: 8, borderRadius: 2, background: BRAND.orange }} />
-            Signed Won ({stats.won})
-          </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ width: 8, height: 8, borderRadius: 2, background: BRAND.lightBlue }} />
-            Submitted / Review ({stats.underReview})
-          </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ width: 8, height: 8, borderRadius: 2, background: BRAND.deepBlue }} />
-            TOR &amp; Drafting ({stats.activePrep})
-          </span>
-          {stats.cancelled > 0 && (
-            <span>• {stats.cancelled} Cancelled excluded</span>
-          )}
+          <div style={{ position: 'relative', width: 124, height: 124, flexShrink: 0 }}>
+            <svg width="124" height="124" viewBox="0 0 124 124">
+              <circle
+                cx="62"
+                cy="62"
+                r={radius}
+                fill="none"
+                stroke={BRAND.border}
+                strokeWidth="10"
+              />
+              <circle
+                cx="62"
+                cy="62"
+                r={radius}
+                fill="none"
+                stroke={BRAND.orange}
+                strokeWidth="10"
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={dashOffset}
+                transform="rotate(-90 62 62)"
+                style={{ transition: 'stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1)' }}
+              />
+            </svg>
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <span style={{ fontSize: 26, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading, lineHeight: 1 }}>
+                <AnimatedNumber value={stats.winRatePct} format={(v) => `${Math.round(v)}%`} />
+              </span>
+              <span style={{ fontSize: 9.5, fontWeight: 700, color: BRAND.textMuted, marginTop: 3, textTransform: 'uppercase' }}>
+                Win Rate
+              </span>
+            </div>
+          </div>
+
+          <div style={{ flex: 1, minWidth: 160, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, borderBottom: `1px solid ${BRAND.border}`, paddingBottom: 6 }}>
+              <span style={{ color: BRAND.textMuted }}>Concluded Decisions</span>
+              <strong style={{ color: BRAND.deepBlue }}>{stats.concluded} ({stats.won}W / {stats.lost}L)</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, borderBottom: `1px solid ${BRAND.border}`, paddingBottom: 6 }}>
+              <span style={{ color: BRAND.textMuted }}>Avg. Open Stage Dwell</span>
+              <strong style={{ color: BRAND.deepBlue }}>
+                <AnimatedNumber value={stats.avgDwell} format={(v) => `${Math.round(v)} Days`} />
+              </strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+              <span style={{ color: BRAND.textMuted }}>Active Mandates In Flight</span>
+              <strong style={{ color: BRAND.lightBlue }}>{stats.inFlightTotal} open</strong>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Half: Horizontal 4-Stage Velocity Timeline */}
+        <div>
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.5px', textTransform: 'uppercase', marginBottom: 12 }}>
+            Stage Progression &amp; Deal Distribution
+          </div>
+
+          <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+            {/* Connecting Track Line */}
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                top: 16,
+                left: '12%',
+                right: '12%',
+                height: 2,
+                background: BRAND.border,
+                zIndex: 0,
+              }}
+            />
+
+            {velocityNodes.map((node) => (
+              <div
+                key={node.step}
+                style={{
+                  position: 'relative',
+                  zIndex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  textAlign: 'center',
+                }}
+              >
+                <div
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: '50%',
+                    background: BRAND.white,
+                    border: `2px solid ${node.count > 0 ? node.color : BRAND.border}`,
+                    color: BRAND.deepBlue,
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {node.count}
+                </div>
+                <div style={{ fontSize: 11, fontWeight: 600, color: BRAND.deepBlue, marginTop: 7 }}>
+                  {node.label}
+                </div>
+                <div style={{ fontSize: 9.5, color: BRAND.textMuted, marginTop: 1 }}>
+                  Stage {node.step}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
