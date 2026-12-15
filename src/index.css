@@ -49,14 +49,14 @@ a {
 }
 
 /* ============================================================================
-   CRM-WIDE LIQUID MOTION SYSTEM (Color & Content Neutral)
+   CRM-WIDE LIQUID MOTION & CLEAN INTERACTIVE STATES
 ============================================================================ */
 
 @keyframes crmBlurReveal {
   from {
     opacity: 0;
     filter: blur(4px);
-    transform: translateY(12px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -69,11 +69,22 @@ a {
   from {
     opacity: 0;
     filter: blur(3px);
-    transform: translateY(14px) scale(0.975);
+    transform: translateY(12px) scale(0.975);
   }
   to {
     opacity: 1;
     filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes crmDropdownPop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
     transform: translateY(0) scale(1);
   }
 }
@@ -117,43 +128,45 @@ a {
 }
 
 .crm-page-enter {
-  animation: crmBlurReveal 0.38s var(--crm-ease-out) both;
+  animation: crmBlurReveal 0.36s var(--crm-ease-out) both;
+}
+
+.crm-dropdown-menu {
+  animation: crmDropdownPop 0.18s var(--crm-ease-out) both;
 }
 
 .crm-stagger-grid > * {
   opacity: 0;
-  animation: crmBlurReveal 0.44s var(--crm-ease-out) forwards;
+  animation: crmBlurReveal 0.42s var(--crm-ease-out) forwards;
 }
-.crm-stagger-grid > *:nth-child(1) { animation-delay: 40ms; }
-.crm-stagger-grid > *:nth-child(2) { animation-delay: 95ms; }
-.crm-stagger-grid > *:nth-child(3) { animation-delay: 150ms; }
-.crm-stagger-grid > *:nth-child(4) { animation-delay: 205ms; }
-.crm-stagger-grid > *:nth-child(5) { animation-delay: 260ms; }
-.crm-stagger-grid > *:nth-child(6) { animation-delay: 315ms; }
+.crm-stagger-grid > *:nth-child(1) { animation-delay: 35ms; }
+.crm-stagger-grid > *:nth-child(2) { animation-delay: 85ms; }
+.crm-stagger-grid > *:nth-child(3) { animation-delay: 135ms; }
+.crm-stagger-grid > *:nth-child(4) { animation-delay: 185ms; }
+.crm-stagger-grid > *:nth-child(5) { animation-delay: 235ms; }
+.crm-stagger-grid > *:nth-child(6) { animation-delay: 285ms; }
 
 main tbody tr {
-  animation: crmBlurReveal 0.32s var(--crm-ease-out) both;
+  animation: crmBlurReveal 0.3s var(--crm-ease-out) both;
   transition: background-color 0.16s ease;
 }
-main tbody tr:nth-child(1) { animation-delay: 30ms; }
-main tbody tr:nth-child(2) { animation-delay: 60ms; }
-main tbody tr:nth-child(3) { animation-delay: 90ms; }
-main tbody tr:nth-child(4) { animation-delay: 120ms; }
-main tbody tr:nth-child(5) { animation-delay: 150ms; }
-main tbody tr:nth-child(6) { animation-delay: 180ms; }
-main tbody tr:nth-child(7) { animation-delay: 210ms; }
-main tbody tr:nth-child(8) { animation-delay: 240ms; }
+main tbody tr:nth-child(1) { animation-delay: 25ms; }
+main tbody tr:nth-child(2) { animation-delay: 50ms; }
+main tbody tr:nth-child(3) { animation-delay: 75ms; }
+main tbody tr:nth-child(4) { animation-delay: 100ms; }
+main tbody tr:nth-child(5) { animation-delay: 125ms; }
+main tbody tr:nth-child(6) { animation-delay: 150ms; }
 main tbody tr:hover {
   background-color: rgba(74, 125, 188, 0.055);
 }
 
 .crm-bar-grow-y {
   transform-origin: bottom center;
-  animation: crmGrowY 0.58s var(--crm-ease-out) both;
+  animation: crmGrowY 0.56s var(--crm-ease-out) both;
 }
 
 .crm-bar-grow-x {
-  animation: crmSweepX 0.64s var(--crm-ease-out) both;
+  animation: crmSweepX 0.62s var(--crm-ease-out) both;
 }
 
 .crm-hover-card {
@@ -161,7 +174,33 @@ main tbody tr:hover {
 }
 .crm-hover-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(37, 62, 94, 0.10);
+  box-shadow: 0 10px 24px rgba(37, 62, 94, 0.08);
+}
+
+/* Quiet sidebar utility link hover */
+.crm-sidebar-util {
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+.crm-sidebar-util:hover {
+  background-color: rgba(74, 125, 188, 0.2) !important;
+  color: #FFFFFF !important;
+}
+
+/* Clean dropdown row hover */
+.crm-dropdown-item {
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.crm-dropdown-item:hover {
+  background-color: var(--icapital-light-blue-tint) !important;
+}
+
+/* Attention pill hover */
+.crm-alert-pill {
+  transition: transform 0.16s var(--crm-ease-out), box-shadow 0.16s ease;
+}
+.crm-alert-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(247, 128, 25, 0.16);
 }
 
 button {
@@ -175,7 +214,7 @@ button:not(:disabled):active {
   animation: crmBackdropFade 0.2s ease both;
 }
 .crm-modal-card {
-  animation: crmModalPop 0.3s var(--crm-ease-out) both;
+  animation: crmModalPop 0.28s var(--crm-ease-out) both;
 }
 .crm-toast-enter {
   animation: crmToastSlide 0.28s var(--crm-ease-out) both;

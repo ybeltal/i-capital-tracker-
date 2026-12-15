@@ -1,15 +1,18 @@
 /**
  * THE i-CAPITAL AFRICA INSTITUTE — EXECUTIVE COMMAND CENTER (SummaryDashboard)
  * iCapGrid CRM • Strict 3-Color Brand Identity (#253E5E, #4A7DBC, #F78019).
- * - Resolves true ETB deal values across all standard & custom Supabase columns
- * - Adds ETB | % Quota pill toggle on the 4-SBU Target Quota vs. Pipeline chart
- * - Syncs with the sidebar SBU Quick Filter while preserving liquid animations
+ * Streamlined executive hierarchy:
+ * 1. Focused Hero Realization Banner + Board Briefing & Tools menu
+ * 2. 4 Non-Repeating KPI Cards with generous breathing room
+ * 3. Slim "Needs Attention" Pill Bar (shows active non-zero alerts only)
+ * 4. Tabbed Analytics Workspace (Commercial & SBU Overview | Win Rate & Stage Velocity)
  */
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { supabase } from './supabase'
 import { BRAND } from './brandTheme'
 import { useLiquidIndicator, AnimatedNumber } from './motion'
+import WinRateVelocityPanel from './components/WinRateVelocityPanel.jsx'
 
 const DEFAULT_SBU_QUOTAS = {
   INST: 112595000,
@@ -114,7 +117,6 @@ function getNumericValue(row) {
     }
   }
 
-  // Dynamic fallback for any custom numeric money column in Supabase
   const includeRe = /(value|amount|budget|price|fee|offer|revenue|etb|birr|worth|contract)/i
   const excludeRe =
     /(id|pct|percent|prob|score|count|day|date|time|year|code|ref|name|title|status|stage|note|link|url|file|email|phone|type|source|currency|sbu|owner|lead|by|at)$/i
@@ -267,6 +269,11 @@ export default function SummaryDashboard({
   const [refreshing, setRefreshing] = useState(false)
   const [period, setPeriod] = useState('FY')
   const [chartMode, setChartMode] = useState('ETB') // 'ETB' | 'PCT'
+  const [analyticsTab, setAnalyticsTab] = useState('overview') // 'overview' | 'velocity'
+
+  // Compact Tools dropdown in Hero Banner
+  const [showToolsMenu, setShowToolsMenu] = useState(false)
+  const toolsMenuRef = useRef(null)
 
   const [opportunities, setOpportunities] = useState([])
   const [proposals, setProposals] = useState([])
@@ -283,10 +290,21 @@ export default function SummaryDashboard({
   const [showBriefingModal, setShowBriefingModal] = useState(false)
 
   const periodMotion = useLiquidIndicator(period, [loading], { radius: 7 })
-  const chartModeMotion = useLiquidIndicator(chartMode, [loading], { radius: 6 })
+  const analyticsTabMotion = useLiquidIndicator(analyticsTab, [loading], { radius: 7 })
+  const chartModeMotion = useLiquidIndicator(chartMode, [loading, analyticsTab], { radius: 6 })
 
   useEffect(() => {
     fetchAllCommandData(false)
+  }, [])
+
+  useEffect(() => {
+    function handleOutside(e) {
+      if (toolsMenuRef.current && !toolsMenuRef.current.contains(e.target)) {
+        setShowToolsMenu(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
   }, [])
 
   async function fetchAllCommandData(isManual = false) {
@@ -334,7 +352,6 @@ export default function SummaryDashboard({
     setRefreshing(false)
   }
 
-  // Merge opportunities & proposals while preserving highest valid ETB value and final outcome
   const unifiedDeals = useMemo(() => {
     const cleanOpp = opportunities
       .filter((o) => !o.is_deleted)
@@ -459,7 +476,6 @@ export default function SummaryDashboard({
       return acc
     }, {})
 
-    // Always calculate all 4 SBUs for the 4-SBU chart (even when one SBU is highlighted)
     const periodDealsAllSbus = unifiedDeals.filter((d) =>
       matchesFiscalPeriod(
         d.submission_deadline || d.deadline || d.created_at || d.updated_at,
@@ -565,10 +581,7 @@ export default function SummaryDashboard({
       ...sbuRows.flatMap((r) => [r.quota, r.pipeline + r.won]),
       1_000_000
     )
-    const maxSbuPct = Math.max(
-      100,
-      ...sbuRows.flatMap((r) => [r.pipePct, r.wonPct])
-    )
+    const maxSbuPct = Math.max(100, ...sbuRows.flatMap((r) => [r.pipePct, r.wonPct]))
 
     return {
       annualBaseline,
@@ -613,6 +626,39 @@ export default function SummaryDashboard({
     periodMeta,
     activeSbuFilter,
   ])
+
+  const activeAlerts = useMemo(() => {
+    return [
+      {
+        id: 'smeal',
+        icon: '🛡️',
+        label: 'Pending SMEAL Approvals',
+        count: metrics.pendingSmeal,
+        tab: 'projects',
+      },
+      {
+        id: 'handoff',
+        icon: '📑',
+        label: 'Won Awaiting Handoff',
+        count: metrics.wonAwaitingHandoff,
+        tab: 'projects',
+      },
+      {
+        id: 'deadlines',
+        icon: '⏰',
+        label: 'Urgent Deadlines (≤7d)',
+        count: metrics.urgentDeadlines,
+        tab: 'proposals',
+      },
+      {
+        id: 'mou',
+        icon: '🤝',
+        label: 'Expiring Partner MOUs',
+        count: metrics.partnerMouAlerts,
+        tab: 'partners',
+      },
+    ].filter((a) => a.count > 0)
+  }, [metrics])
 
   async function handleSaveQuotas(e) {
     e.preventDefault()
@@ -666,7 +712,7 @@ export default function SummaryDashboard({
         style={{
           background: BRAND.white,
           borderRadius: 14,
-          padding: 40,
+          padding: 44,
           border: `1px solid ${BRAND.border}`,
           textAlign: 'center',
           color: BRAND.textMuted,
@@ -679,8 +725,8 @@ export default function SummaryDashboard({
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, marginBottom: 20 }}>
-      {/* Active SBU Filter Banner */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {/* Active SBU Filter Strip (Only Visible When Filtered) */}
       {activeSbuFilter !== 'ALL' && (
         <div
           className="crm-page-enter"
@@ -697,7 +743,7 @@ export default function SummaryDashboard({
           }}
         >
           <div style={{ fontSize: 12, fontWeight: 700, color: BRAND.deepBlue }}>
-            🎯 Filtered to SBU: <span style={{ color: BRAND.lightBlue }}>{activeSbuFilter}</span> —{' '}
+            🎯 Scoped to <span style={{ color: BRAND.lightBlue }}>{activeSbuFilter}</span> —{' '}
             {SBU_META.find((s) => s.code === activeSbuFilter)?.name}
           </div>
           <button
@@ -719,73 +765,109 @@ export default function SummaryDashboard({
         </div>
       )}
 
-      {/* 1. HERO EXECUTIVE COMMAND BANNER */}
+      {/* ====================================================================
+          1. FOCUSED EXECUTIVE HERO BANNER (DEEP BLUE #253E5E)
+      ==================================================================== */}
       <section
         style={{
           background: `linear-gradient(135deg, ${BRAND.deepBlueDark} 0%, ${BRAND.deepBlue} 100%)`,
           color: BRAND.white,
           borderRadius: 16,
           padding: '22px 26px',
-          borderTop: `4px solid ${BRAND.orange}`,
-          boxShadow: '0 14px 32px rgba(26, 45, 69, 0.22)',
+          borderTop: `3px solid ${BRAND.orange}`,
+          boxShadow: '0 14px 30px rgba(26, 45, 69, 0.18)',
           display: 'flex',
           flexDirection: 'column',
-          gap: 20,
+          gap: 18,
         }}
       >
+        {/* Top Row: Clean Title + Board Briefing + Compact Tools Menu */}
         <div
           style={{
             display: 'flex',
             justifyContent: 'space-between',
-            alignItems: 'flex-start',
+            alignItems: 'center',
             flexWrap: 'wrap',
             gap: 14,
           }}
         >
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
-              <span
-                style={{
-                  fontSize: 10,
-                  fontWeight: 700,
-                  letterSpacing: '0.7px',
-                  background: 'rgba(247, 128, 25, 0.18)',
-                  color: BRAND.orange,
-                  border: `1px solid ${BRAND.orange}`,
-                  padding: '3px 9px',
-                  borderRadius: 999,
-                }}
-              >
-                • LIVE COMMERCIAL &amp; DELIVERY COMMAND
-              </span>
-              <span style={{ fontSize: 11.5, color: BRAND.lightBlueBorder, fontWeight: 600 }}>
-                {periodMeta.subtitle} • {activeSbuFilter === 'ALL' ? 'All 4 SBUs' : activeSbuFilter}
-              </span>
+            <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+              The i-Capital Africa Institute • {periodMeta.subtitle} • {activeSbuFilter === 'ALL' ? 'All 4 SBUs' : activeSbuFilter}
             </div>
-
             <h1
               style={{
-                margin: 0,
-                fontSize: 23,
+                margin: '4px 0 0 0',
+                fontSize: 22,
                 fontWeight: 700,
                 color: BRAND.white,
                 fontFamily: BRAND.fontHeading,
                 letterSpacing: '0.2px',
               }}
             >
-              The i-Capital Africa Institute — Executive Command Center
+              Commercial Realization &amp; Governance Command
             </h1>
-            <p style={{ margin: '4px 0 0 0', fontSize: 12.5, color: BRAND.lightBlueTint }}>
-              Real-time revenue realization, 4-SBU pipeline health, SMEAL delivery governance, and consortium intelligence.
-            </p>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {/* Period Switcher */}
+            <div
+              ref={periodMotion.containerRef}
+              style={{
+                position: 'relative',
+                display: 'flex',
+                gap: 3,
+                background: 'rgba(26, 45, 69, 0.65)',
+                border: '1px solid rgba(74, 125, 188, 0.35)',
+                padding: 3,
+                borderRadius: 9,
+              }}
+            >
+              <div
+                ref={periodMotion.indicatorRef}
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  opacity: 0,
+                  background: BRAND.lightBlue,
+                  pointerEvents: 'none',
+                  zIndex: 0,
+                  willChange: 'clip-path',
+                }}
+              />
+              {PERIOD_OPTIONS.map((opt) => {
+                const active = period === opt.id
+                return (
+                  <button
+                    key={opt.id}
+                    ref={periodMotion.registerItem(opt.id)}
+                    type="button"
+                    onClick={() => setPeriod(opt.id)}
+                    style={{
+                      position: 'relative',
+                      zIndex: 1,
+                      padding: '5px 10px',
+                      borderRadius: 6,
+                      border: 'none',
+                      background: 'transparent',
+                      color: active ? BRAND.white : BRAND.lightBlueBorder,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                )
+              })}
+            </div>
+
             <button
               type="button"
               onClick={() => setShowBriefingModal(true)}
               style={{
-                padding: '8px 13px',
+                padding: '7px 13px',
                 borderRadius: 8,
                 border: 'none',
                 background: BRAND.orange,
@@ -795,186 +877,194 @@ export default function SummaryDashboard({
                 cursor: 'pointer',
               }}
             >
-              🖨️ Board Briefing (PDF)
+              🖨️ Board Briefing
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setQuotaDraft(sbuQuotas)
-                setShowQuotaModal(true)
-              }}
-              style={{
-                padding: '8px 13px',
-                borderRadius: 8,
-                border: `1px solid ${BRAND.lightBlue}`,
-                background: 'rgba(74, 125, 188, 0.22)',
-                color: BRAND.white,
-                fontSize: 11.5,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              🎯 SBU Quotas
-            </button>
+            {/* Compact Tools Dropdown */}
+            <div ref={toolsMenuRef} style={{ position: 'relative' }}>
+              <button
+                type="button"
+                onClick={() => setShowToolsMenu((v) => !v)}
+                style={{
+                  padding: '7px 11px',
+                  borderRadius: 8,
+                  border: '1px solid rgba(74, 125, 188, 0.5)',
+                  background: 'rgba(74, 125, 188, 0.18)',
+                  color: BRAND.white,
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                ⋯ Tools
+              </button>
 
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              style={{
-                padding: '8px 13px',
-                borderRadius: 8,
-                border: `1px solid ${BRAND.lightBlue}`,
-                background: 'rgba(74, 125, 188, 0.22)',
-                color: BRAND.white,
-                fontSize: 11.5,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              📥 Export CSV
-            </button>
-
-            <button
-              type="button"
-              disabled={refreshing}
-              onClick={() => fetchAllCommandData(true)}
-              style={{
-                padding: '8px 13px',
-                borderRadius: 8,
-                border: 'none',
-                background: BRAND.lightBlue,
-                color: BRAND.white,
-                fontSize: 11.5,
-                fontWeight: 700,
-                cursor: refreshing ? 'wait' : 'pointer',
-              }}
-            >
-              {refreshing ? 'Refreshing…' : '🔄 Refresh'}
-            </button>
-          </div>
-        </div>
-
-        {/* 4 Executive Metrics + Fiscal Period Switcher */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 18,
-          }}
-        >
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 28 }}>
-            <div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px' }}>
-                PERIOD REVENUE TARGET
-              </div>
-              <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.white, marginTop: 3, fontFamily: BRAND.fontHeading }}>
-                <AnimatedNumber value={metrics.periodTarget} format={formatEtbShort} />
-              </div>
-            </div>
-
-            <div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px' }}>
-                SIGNED WON REALIZED
-              </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 3 }}>
-                <span style={{ fontSize: 24, fontWeight: 700, color: BRAND.orange, fontFamily: BRAND.fontHeading }}>
-                  <AnimatedNumber value={metrics.wonValue} format={formatEtbShort} />
-                </span>
-                <span style={{ fontSize: 12, fontWeight: 700, color: BRAND.orangeBorder }}>
-                  (<AnimatedNumber value={metrics.realizedPct} format={(v) => `${v.toFixed(1)}%`} />)
-                </span>
-              </div>
-            </div>
-
-            <div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px' }}>
-                WEIGHTED FORECAST
-              </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 3 }}>
-                <span style={{ fontSize: 24, fontWeight: 700, color: BRAND.lightBlueTint, fontFamily: BRAND.fontHeading }}>
-                  <AnimatedNumber value={metrics.weightedForecast} format={formatEtbShort} />
-                </span>
-                <span style={{ fontSize: 12, fontWeight: 700, color: BRAND.lightBlueBorder }}>
-                  (<AnimatedNumber value={metrics.weightedPct} format={(v) => `${v.toFixed(1)}%`} />)
-                </span>
-              </div>
-            </div>
-
-            <div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px' }}>
-                PIPELINE COVERAGE RATIO
-              </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 3 }}>
-                <span style={{ fontSize: 24, fontWeight: 700, color: BRAND.orange, fontFamily: BRAND.fontHeading }}>
-                  <AnimatedNumber value={metrics.coverageRatio} format={(v) => `${v.toFixed(2)}×`} />
-                </span>
-                <span style={{ fontSize: 12, color: BRAND.lightBlueBorder }}>/ 3.0× Goal</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Fiscal Period Selector */}
-          <div
-            ref={periodMotion.containerRef}
-            style={{
-              position: 'relative',
-              display: 'flex',
-              gap: 4,
-              background: 'rgba(26, 45, 69, 0.65)',
-              border: '1px solid rgba(74, 125, 188, 0.4)',
-              padding: 4,
-              borderRadius: 10,
-            }}
-          >
-            <div
-              ref={periodMotion.indicatorRef}
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                inset: 0,
-                opacity: 0,
-                background: BRAND.lightBlue,
-                pointerEvents: 'none',
-                zIndex: 0,
-                willChange: 'clip-path',
-              }}
-            />
-            {PERIOD_OPTIONS.map((opt) => {
-              const active = period === opt.id
-              return (
-                <button
-                  key={opt.id}
-                  ref={periodMotion.registerItem(opt.id)}
-                  type="button"
-                  onClick={() => setPeriod(opt.id)}
+              {showToolsMenu && (
+                <div
+                  className="crm-dropdown-menu"
                   style={{
-                    position: 'relative',
-                    zIndex: 1,
-                    padding: '6px 12px',
-                    borderRadius: 7,
-                    border: 'none',
-                    background: 'transparent',
-                    color: active ? BRAND.white : BRAND.lightBlueBorder,
-                    fontSize: 11.5,
-                    fontWeight: 700,
-                    cursor: 'pointer',
+                    position: 'absolute',
+                    right: 0,
+                    top: 'calc(100% + 6px)',
+                    width: 195,
+                    background: BRAND.white,
+                    border: `1px solid ${BRAND.border}`,
+                    borderRadius: 10,
+                    boxShadow: '0 14px 30px rgba(26, 45, 69, 0.25)',
+                    padding: 6,
+                    zIndex: 150,
                   }}
                 >
-                  {opt.label}
-                </button>
-              )
-            })}
+                  <button
+                    type="button"
+                    className="crm-dropdown-item"
+                    onClick={() => {
+                      setShowToolsMenu(false)
+                      setQuotaDraft(sbuQuotas)
+                      setShowQuotaModal(true)
+                    }}
+                    style={{
+                      width: '100%',
+                      textAlign: 'left',
+                      background: 'transparent',
+                      border: 'none',
+                      borderRadius: 7,
+                      padding: '8px 10px',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: BRAND.deepBlue,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    🎯 Edit SBU Quotas
+                  </button>
+                  <button
+                    type="button"
+                    className="crm-dropdown-item"
+                    onClick={() => {
+                      setShowToolsMenu(false)
+                      handleExportCsv()
+                    }}
+                    style={{
+                      width: '100%',
+                      textAlign: 'left',
+                      background: 'transparent',
+                      border: 'none',
+                      borderRadius: 7,
+                      padding: '8px 10px',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: BRAND.deepBlue,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    📥 Export Pipeline CSV
+                  </button>
+                  <button
+                    type="button"
+                    className="crm-dropdown-item"
+                    disabled={refreshing}
+                    onClick={() => {
+                      setShowToolsMenu(false)
+                      fetchAllCommandData(true)
+                    }}
+                    style={{
+                      width: '100%',
+                      textAlign: 'left',
+                      background: 'transparent',
+                      border: 'none',
+                      borderRadius: 7,
+                      padding: '8px 10px',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: BRAND.deepBlue,
+                      cursor: refreshing ? 'wait' : 'pointer',
+                    }}
+                  >
+                    🔄 {refreshing ? 'Refreshing…' : 'Refresh Live Data'}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Realization Progress Bar */}
+        {/* 4 Core Target Realization Metrics */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
+            gap: 18,
+            paddingTop: 2,
+          }}
+        >
+          <div>
+            <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px' }}>
+              SIGNED WON REALIZED
+            </div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
+              <span style={{ fontSize: 26, fontWeight: 700, color: BRAND.orange, fontFamily: BRAND.fontHeading }}>
+                <AnimatedNumber value={metrics.wonValue} format={formatEtbShort} />
+              </span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: BRAND.orangeBorder }}>
+                ({metrics.realizedPct.toFixed(1)}%)
+              </span>
+            </div>
+            <div style={{ fontSize: 11, color: BRAND.lightBlueBorder, marginTop: 2 }}>
+              {metrics.wonCount} contracted mandates
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px' }}>
+              PERIOD REVENUE TARGET
+            </div>
+            <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.white, marginTop: 4, fontFamily: BRAND.fontHeading }}>
+              <AnimatedNumber value={metrics.periodTarget} format={formatEtbShort} />
+            </div>
+            <div style={{ fontSize: 11, color: BRAND.lightBlueBorder, marginTop: 2 }}>
+              Annual baseline: {formatEtbShort(metrics.annualBaseline)}
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px' }}>
+              WEIGHTED FORECAST
+            </div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
+              <span style={{ fontSize: 24, fontWeight: 700, color: BRAND.lightBlueTint, fontFamily: BRAND.fontHeading }}>
+                <AnimatedNumber value={metrics.weightedForecast} format={formatEtbShort} />
+              </span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: BRAND.lightBlueBorder }}>
+                ({metrics.weightedPct.toFixed(1)}%)
+              </span>
+            </div>
+            <div style={{ fontSize: 11, color: BRAND.lightBlueBorder, marginTop: 2 }}>
+              Stage-probability adjusted
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px' }}>
+              PIPELINE COVERAGE
+            </div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
+              <span style={{ fontSize: 24, fontWeight: 700, color: BRAND.white, fontFamily: BRAND.fontHeading }}>
+                <AnimatedNumber value={metrics.coverageRatio} format={(v) => `${v.toFixed(2)}×`} />
+              </span>
+              <span style={{ fontSize: 11.5, color: BRAND.orangeBorder }}>/ 3.0× Goal</span>
+            </div>
+            <div style={{ fontSize: 11, color: BRAND.lightBlueBorder, marginTop: 2 }}>
+              Active pipeline vs. remaining gap
+            </div>
+          </div>
+        </div>
+
+        {/* Clean Realization Progress Track */}
         <div>
           <div
             style={{
-              height: 10,
+              height: 8,
               width: '100%',
               background: 'rgba(255, 255, 255, 0.14)',
               borderRadius: 999,
@@ -1020,582 +1110,630 @@ export default function SummaryDashboard({
               alignItems: 'center',
               flexWrap: 'wrap',
               gap: 8,
-              marginTop: 8,
+              marginTop: 7,
               fontSize: 11,
               color: BRAND.lightBlueBorder,
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: BRAND.orange }} />
-                Signed Won ({formatEtbFull(metrics.wonValue)})
+                <span style={{ width: 7, height: 7, borderRadius: '50%', background: BRAND.orange }} />
+                Signed Won
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: BRAND.lightBlue }} />
-                Weighted Forecast ({formatEtbFull(metrics.weightedForecast)})
+                <span style={{ width: 7, height: 7, borderRadius: '50%', background: BRAND.lightBlue }} />
+                Weighted Forecast
               </span>
             </div>
-            <div>Target Baseline: {formatEtbFull(metrics.annualBaseline)}</div>
+            <span>Remaining to Target: {formatEtbShort(Math.max(metrics.periodTarget - metrics.wonValue, 0))}</span>
           </div>
         </div>
       </section>
 
-      {/* 2. FIVE CORE EXECUTIVE KPI CARDS */}
+      {/* ====================================================================
+          2. SLIM "NEEDS ATTENTION" STRIP (ACTIVE NON-ZERO ALERTS ONLY)
+      ==================================================================== */}
       <section
-        className="crm-stagger-grid"
         style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: 14,
+          background: activeAlerts.length > 0 ? BRAND.white : BRAND.lightBlueTint,
+          border: `1px solid ${activeAlerts.length > 0 ? BRAND.border : BRAND.lightBlueBorder}`,
+          borderRadius: 12,
+          padding: '10px 16px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 10,
         }}
       >
-        <div
-          className="crm-hover-card"
-          style={{
-            background: BRAND.white,
-            borderRadius: 12,
-            padding: '15px 18px',
-            border: `1px solid ${BRAND.border}`,
-            borderTop: `3px solid ${BRAND.orange}`,
-          }}
-        >
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
-            🏆 SIGNED REVENUE WON
-          </div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
-            <AnimatedNumber value={metrics.wonValue} format={formatEtbShort} />
-          </div>
-          <div style={{ fontSize: 11.5, color: BRAND.orangeDark, fontWeight: 700, marginTop: 4 }}>
-            {metrics.wonCount} contracted mandates
-          </div>
-        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <span
+            style={{
+              fontSize: 10.5,
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.6px',
+              color: activeAlerts.length > 0 ? BRAND.deepBlue : BRAND.lightBlue,
+            }}
+          >
+            {activeAlerts.length > 0 ? '⚡ Needs Attention' : '✓ Governance Status'}
+          </span>
 
-        <div
-          className="crm-hover-card"
-          style={{
-            background: BRAND.white,
-            borderRadius: 12,
-            padding: '15px 18px',
-            border: `1px solid ${BRAND.border}`,
-            borderTop: `3px solid ${BRAND.lightBlue}`,
-          }}
-        >
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
-            💼 ACTIVE BID PIPELINE
-          </div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
-            <AnimatedNumber value={metrics.activeValue} format={formatEtbShort} />
-          </div>
-          <div style={{ fontSize: 11.5, color: BRAND.lightBlue, fontWeight: 700, marginTop: 4 }}>
-            {metrics.activeCount} open bids • {metrics.activeLeadsCount} leads in intake
-          </div>
-        </div>
-
-        <div
-          className="crm-hover-card"
-          style={{
-            background: BRAND.white,
-            borderRadius: 12,
-            padding: '15px 18px',
-            border: `1px solid ${BRAND.border}`,
-            borderTop: `3px solid ${BRAND.deepBlue}`,
-          }}
-        >
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
-            🎯 TRUE DECISION WIN RATE
-          </div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
-            <AnimatedNumber value={metrics.trueWinRate} format={(v) => `${Math.round(v)}%`} />
-          </div>
-          <div style={{ fontSize: 11.5, color: BRAND.textMuted, fontWeight: 600, marginTop: 4 }}>
-            {metrics.wonCount} Won vs {metrics.lostCount} Lost ({metrics.cancelledCount} Cancelled)
-          </div>
-        </div>
-
-        <div
-          className="crm-hover-card"
-          style={{
-            background: BRAND.white,
-            borderRadius: 12,
-            padding: '15px 18px',
-            border: `1px solid ${BRAND.border}`,
-            borderTop: `3px solid ${BRAND.lightBlue}`,
-          }}
-        >
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
-            🚀 SIGNED PROJECTS DELIVERY
-          </div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
-            <AnimatedNumber value={metrics.totalProjects} format={(v) => `${Math.round(v)} Projects`} />
-          </div>
-          <div style={{ fontSize: 11.5, color: BRAND.lightBlue, fontWeight: 700, marginTop: 4 }}>
-            {metrics.activeProjects} Active • {formatEtbShort(metrics.signedProjectsValue)}
-          </div>
-        </div>
-
-        <div
-          className="crm-hover-card"
-          style={{
-            background: BRAND.white,
-            borderRadius: 12,
-            padding: '15px 18px',
-            border: `1px solid ${BRAND.border}`,
-            borderTop: `3px solid ${BRAND.deepBlue}`,
-          }}
-        >
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
-            🏢 TARGET ACCOUNT COVERAGE
-          </div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
-            <AnimatedNumber value={metrics.clientsCount} format={(v) => `${Math.round(v)} Accounts`} />
-          </div>
-          <div style={{ fontSize: 11.5, color: BRAND.textMuted, fontWeight: 600, marginTop: 4 }}>
-            {metrics.partnersCount} JV Partners • {metrics.pendingFollowUps} Follow-ups
-          </div>
+          {activeAlerts.length === 0 ? (
+            <span style={{ fontSize: 12, color: BRAND.deepBlue, fontWeight: 600 }}>
+              All clear — 0 pending SMEAL approvals, 0 overdue bids, and 0 expiring partner MOUs.
+            </span>
+          ) : (
+            activeAlerts.map((alert) => (
+              <button
+                key={alert.id}
+                type="button"
+                className="crm-alert-pill"
+                onClick={() => onNavigateTab?.(alert.tab)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 7,
+                  padding: '5px 11px',
+                  borderRadius: 999,
+                  background: BRAND.orangeTint,
+                  border: `1px solid ${BRAND.orangeBorder}`,
+                  color: BRAND.deepBlue,
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <span>{alert.icon}</span>
+                <span style={{ color: BRAND.orangeDark }}>{alert.count}</span>
+                <span>{alert.label}</span>
+                <span style={{ color: BRAND.orange, fontSize: 11 }}>→</span>
+              </button>
+            ))
+          )}
         </div>
       </section>
 
-      {/* 3. FOUR CLICKABLE GOVERNANCE & ACTION ALERT CARDS */}
+      {/* ====================================================================
+          3. FOUR CLEAN, NON-REPEATING EXECUTIVE KPI CARDS
+      ==================================================================== */}
       <section
         className="crm-stagger-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: 12,
-        }}
-      >
-        {[
-          {
-            title: '🛡️ PENDING SMEAL APPROVALS',
-            desc: 'Signed agreements awaiting SMEAL sign-off',
-            count: metrics.pendingSmeal,
-            tab: 'projects',
-            urgent: metrics.pendingSmeal > 0,
-          },
-          {
-            title: '📑 WON AWAITING HANDOFF',
-            desc: 'Attach PDF/Word agreement to start delivery',
-            count: metrics.wonAwaitingHandoff,
-            tab: 'projects',
-            urgent: metrics.wonAwaitingHandoff > 0,
-          },
-          {
-            title: '⏰ URGENT DEADLINES (≤7D)',
-            desc: 'Active bids due soon or overdue',
-            count: metrics.urgentDeadlines,
-            tab: 'proposals',
-            urgent: metrics.urgentDeadlines > 0,
-          },
-          {
-            title: '🤝 PARTNER MOU ALERTS',
-            desc: 'Consortium MOUs expiring within 30d',
-            count: metrics.partnerMouAlerts,
-            tab: 'partners',
-            urgent: metrics.partnerMouAlerts > 0,
-          },
-        ].map((card) => (
-          <button
-            key={card.title}
-            type="button"
-            className="crm-hover-card"
-            onClick={() => onNavigateTab?.(card.tab)}
-            style={{
-              textAlign: 'left',
-              background: card.urgent ? BRAND.orangeTint : BRAND.white,
-              border: card.urgent
-                ? `1px solid ${BRAND.orangeBorder}`
-                : `1px solid ${BRAND.border}`,
-              borderLeft: `4px solid ${card.urgent ? BRAND.orange : BRAND.lightBlue}`,
-              borderRadius: 11,
-              padding: '13px 16px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 12,
-              cursor: 'pointer',
-            }}
-          >
-            <div>
-              <div style={{ fontSize: 10.5, fontWeight: 700, color: card.urgent ? BRAND.orangeDark : BRAND.deepBlue }}>
-                {card.title}
-              </div>
-              <div style={{ fontSize: 11, color: BRAND.textMuted, marginTop: 3 }}>
-                {card.desc}
-              </div>
-            </div>
-            <div
-              style={{
-                fontSize: 22,
-                fontWeight: 700,
-                color: card.urgent ? BRAND.orange : BRAND.deepBlue,
-                fontFamily: BRAND.fontHeading,
-                flexShrink: 0,
-              }}
-            >
-              <AnimatedNumber value={card.count} format={(v) => String(Math.round(v))} />
-            </div>
-          </button>
-        ))}
-      </section>
-
-      {/* 4. TWO-COLUMN ANALYTICS: STAGE FUNNEL + 4-SBU QUOTA VS. PIPELINE */}
-      <section
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))',
           gap: 16,
         }}
       >
-        {/* Left: Commercial Pipeline Stage Funnel */}
-        <div
+        <button
+          type="button"
           className="crm-hover-card"
+          onClick={() => onNavigateTab?.('proposals')}
           style={{
+            textAlign: 'left',
             background: BRAND.white,
             borderRadius: 14,
-            padding: 20,
+            padding: '18px 20px',
             border: `1px solid ${BRAND.border}`,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 16,
+            cursor: 'pointer',
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-            <div>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
-                Commercial Pipeline Stage Funnel
-              </h3>
-              <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 2 }}>
-                Live deal volume &amp; conversion weighting from TOR Intake to Signed Win
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => onNavigateTab?.('proposals')}
-              style={{
-                padding: '6px 11px',
-                borderRadius: 7,
-                border: `1px solid ${BRAND.lightBlueBorder}`,
-                background: BRAND.lightBlueTint,
-                color: BRAND.deepBlue,
-                fontSize: 11.5,
-                fontWeight: 700,
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              Open Board →
-            </button>
+          <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
+            💼 ACTIVE BID PIPELINE
           </div>
+          <div style={{ fontSize: 26, fontWeight: 700, color: BRAND.deepBlue, marginTop: 8, fontFamily: BRAND.fontHeading }}>
+            <AnimatedNumber value={metrics.activeValue} format={formatEtbShort} />
+          </div>
+          <div style={{ fontSize: 12, color: BRAND.lightBlue, fontWeight: 700, marginTop: 6 }}>
+            {metrics.activeCount} open bids • {metrics.activeLeadsCount} leads in intake
+          </div>
+        </button>
 
-          <div key={`funnel-${period}-${activeSbuFilter}`} style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
-            {metrics.funnelStages.map((stage, idx) => {
-              const pct = Math.max(
-                stage.value > 0 ? 5 : 0,
-                Math.min(100, (stage.value / metrics.maxFunnelVal) * 100)
-              )
-              const isWonStage = stage.key === 's5'
+        <button
+          type="button"
+          className="crm-hover-card"
+          onClick={() => setAnalyticsTab('velocity')}
+          style={{
+            textAlign: 'left',
+            background: BRAND.white,
+            borderRadius: 14,
+            padding: '18px 20px',
+            border: `1px solid ${BRAND.border}`,
+            cursor: 'pointer',
+          }}
+        >
+          <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
+            🎯 TRUE DECISION WIN RATE
+          </div>
+          <div style={{ fontSize: 26, fontWeight: 700, color: BRAND.deepBlue, marginTop: 8, fontFamily: BRAND.fontHeading }}>
+            <AnimatedNumber value={metrics.trueWinRate} format={(v) => `${Math.round(v)}%`} />
+          </div>
+          <div style={{ fontSize: 12, color: BRAND.textMuted, fontWeight: 600, marginTop: 6 }}>
+            {metrics.wonCount} Won vs {metrics.lostCount} Lost ({metrics.cancelledCount} Cancelled)
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className="crm-hover-card"
+          onClick={() => onNavigateTab?.('projects')}
+          style={{
+            textAlign: 'left',
+            background: BRAND.white,
+            borderRadius: 14,
+            padding: '18px 20px',
+            border: `1px solid ${BRAND.border}`,
+            cursor: 'pointer',
+          }}
+        >
+          <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
+            🚀 SIGNED PROJECTS DELIVERY
+          </div>
+          <div style={{ fontSize: 26, fontWeight: 700, color: BRAND.deepBlue, marginTop: 8, fontFamily: BRAND.fontHeading }}>
+            <AnimatedNumber value={metrics.totalProjects} format={(v) => `${Math.round(v)} Projects`} />
+          </div>
+          <div style={{ fontSize: 12, color: BRAND.lightBlue, fontWeight: 700, marginTop: 6 }}>
+            {metrics.activeProjects} Active • {formatEtbShort(metrics.signedProjectsValue)}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className="crm-hover-card"
+          onClick={() => onNavigateTab?.('clients')}
+          style={{
+            textAlign: 'left',
+            background: BRAND.white,
+            borderRadius: 14,
+            padding: '18px 20px',
+            border: `1px solid ${BRAND.border}`,
+            cursor: 'pointer',
+          }}
+        >
+          <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
+            🏢 TARGET ACCOUNT COVERAGE
+          </div>
+          <div style={{ fontSize: 26, fontWeight: 700, color: BRAND.deepBlue, marginTop: 8, fontFamily: BRAND.fontHeading }}>
+            <AnimatedNumber value={metrics.clientsCount} format={(v) => `${Math.round(v)} Accounts`} />
+          </div>
+          <div style={{ fontSize: 12, color: BRAND.textMuted, fontWeight: 600, marginTop: 6 }}>
+            {metrics.partnersCount} JV Partners • {metrics.pendingFollowUps} Follow-ups
+          </div>
+        </button>
+      </section>
+
+      {/* ====================================================================
+          4. TABBED ANALYTICS WORKSPACE (PREVENTS STACKED CLUTTER)
+      ==================================================================== */}
+      <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 10,
+          }}
+        >
+          <div
+            ref={analyticsTabMotion.containerRef}
+            style={{
+              position: 'relative',
+              display: 'inline-flex',
+              background: BRAND.white,
+              border: `1px solid ${BRAND.border}`,
+              borderRadius: 10,
+              padding: 4,
+              gap: 4,
+            }}
+          >
+            <div
+              ref={analyticsTabMotion.indicatorRef}
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                opacity: 0,
+                background: BRAND.deepBlue,
+                pointerEvents: 'none',
+                zIndex: 0,
+                willChange: 'clip-path',
+              }}
+            />
+            {[
+              { id: 'overview', label: '📈 Commercial & SBU Overview' },
+              { id: 'velocity', label: '⚡ Win Rate & Stage Velocity' },
+            ].map((t) => {
+              const active = analyticsTab === t.id
               return (
-                <div key={stage.key}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'baseline',
-                      fontSize: 12,
-                      marginBottom: 5,
-                    }}
-                  >
-                    <span style={{ fontWeight: 700, color: BRAND.deepBlue }}>
-                      {stage.label}{' '}
-                      <span style={{ color: BRAND.textMuted, fontWeight: 600 }}>
-                        ({stage.count} {stage.count === 1 ? 'deal' : 'deals'})
-                      </span>
-                    </span>
-                    <span
-                      style={{
-                        fontWeight: 700,
-                        color: isWonStage ? BRAND.orange : BRAND.deepBlue,
-                      }}
-                    >
-                      {formatEtbShort(stage.value)}
-                    </span>
-                  </div>
-                  <div
-                    style={{
-                      height: 10,
-                      width: '100%',
-                      background: BRAND.deepBlueTint,
-                      borderRadius: 999,
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <div
-                      className="crm-bar-grow-x"
-                      style={{
-                        height: '100%',
-                        width: `${pct}%`,
-                        background: isWonStage ? BRAND.orange : BRAND.lightBlue,
-                        borderRadius: 999,
-                        animationDelay: `${idx * 75}ms`,
-                        transition: 'width 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
-                      }}
-                    />
-                  </div>
-                </div>
+                <button
+                  key={t.id}
+                  ref={analyticsTabMotion.registerItem(t.id)}
+                  type="button"
+                  onClick={() => setAnalyticsTab(t.id)}
+                  style={{
+                    position: 'relative',
+                    zIndex: 1,
+                    padding: '7px 14px',
+                    borderRadius: 7,
+                    border: 'none',
+                    background: 'transparent',
+                    color: active ? BRAND.white : BRAND.deepBlue,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {t.label}
+                </button>
               )
             })}
           </div>
+
+          <button
+            type="button"
+            onClick={() => onNavigateTab?.('proposals')}
+            style={{
+              padding: '7px 13px',
+              borderRadius: 8,
+              border: `1px solid ${BRAND.lightBlueBorder}`,
+              background: BRAND.white,
+              color: BRAND.deepBlue,
+              fontSize: 11.5,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Open Full Pipeline Board →
+          </button>
         </div>
 
-        {/* Right: 4-SBU Target Quota vs. Commercial Pipeline (ETB | % Quota Toggle) */}
-        <div
-          className="crm-hover-card"
-          style={{
-            background: BRAND.white,
-            borderRadius: 14,
-            padding: 20,
-            border: `1px solid ${BRAND.border}`,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: 16,
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
-            <div>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
-                4-SBU Target Quota vs. Commercial Pipeline
-              </h3>
-              <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 2 }}>
-                {chartMode === 'PCT'
-                  ? `Pipeline & Signed Won scaled as % of each SBU's ${periodMeta.label} quota`
-                  : `Values shown in Million ETB (M) for ${periodMeta.label}`}
+        {analyticsTab === 'overview' ? (
+          <div
+            key={`overview-${period}-${activeSbuFilter}`}
+            className="crm-page-enter"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))',
+              gap: 18,
+            }}
+          >
+            {/* Left Card: Commercial Pipeline Stage Funnel */}
+            <div
+              className="crm-hover-card"
+              style={{
+                background: BRAND.white,
+                borderRadius: 14,
+                padding: '22px 24px',
+                border: `1px solid ${BRAND.border}`,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 18,
+              }}
+            >
+              <div>
+                <h3 style={{ margin: 0, fontSize: 16.5, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+                  Commercial Pipeline Stage Funnel
+                </h3>
+                <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
+                  Live deal volume &amp; progression from TOR Intake to Signed Win
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 15 }}>
+                {metrics.funnelStages.map((stage, idx) => {
+                  const pct = Math.max(
+                    stage.value > 0 ? 5 : 0,
+                    Math.min(100, (stage.value / metrics.maxFunnelVal) * 100)
+                  )
+                  const isWonStage = stage.key === 's5'
+                  return (
+                    <div key={stage.key}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'baseline',
+                          fontSize: 12.5,
+                          marginBottom: 6,
+                        }}
+                      >
+                        <span style={{ fontWeight: 700, color: BRAND.deepBlue }}>
+                          {stage.label}{' '}
+                          <span style={{ color: BRAND.textMuted, fontWeight: 600, fontSize: 11.5 }}>
+                            ({stage.count})
+                          </span>
+                        </span>
+                        <span
+                          style={{
+                            fontWeight: 700,
+                            color: isWonStage ? BRAND.orange : BRAND.deepBlue,
+                          }}
+                        >
+                          {formatEtbShort(stage.value)}
+                        </span>
+                      </div>
+                      <div
+                        style={{
+                          height: 10,
+                          width: '100%',
+                          background: BRAND.deepBlueTint,
+                          borderRadius: 999,
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <div
+                          className="crm-bar-grow-x"
+                          style={{
+                            height: '100%',
+                            width: `${pct}%`,
+                            background: isWonStage ? BRAND.orange : BRAND.lightBlue,
+                            borderRadius: 999,
+                            animationDelay: `${idx * 70}ms`,
+                            transition: 'width 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             </div>
 
-            {/* Segmented Toggle: ETB | % Quota */}
+            {/* Right Card: 4-SBU Target Quota vs. Commercial Pipeline (ETB | % Quota) */}
             <div
-              ref={chartModeMotion.containerRef}
-              role="group"
-              aria-label="4-SBU Chart Unit Toggle"
+              className="crm-hover-card"
               style={{
-                position: 'relative',
-                display: 'inline-flex',
-                background: BRAND.canvas,
+                background: BRAND.white,
+                borderRadius: 14,
+                padding: '22px 24px',
                 border: `1px solid ${BRAND.border}`,
-                borderRadius: 8,
-                padding: 3,
-                gap: 2,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: 18,
               }}
             >
-              <div
-                ref={chartModeMotion.indicatorRef}
-                aria-hidden="true"
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  opacity: 0,
-                  background: BRAND.lightBlue,
-                  pointerEvents: 'none',
-                  zIndex: 0,
-                  willChange: 'clip-path',
-                }}
-              />
-              {[
-                { id: 'ETB', label: 'ETB' },
-                { id: 'PCT', label: '% Quota' },
-              ].map((m) => {
-                const active = chartMode === m.id
-                return (
-                  <button
-                    key={m.id}
-                    ref={chartModeMotion.registerItem(m.id)}
-                    type="button"
-                    onClick={() => setChartMode(m.id)}
-                    style={{
-                      position: 'relative',
-                      zIndex: 1,
-                      padding: '4px 10px',
-                      borderRadius: 6,
-                      border: 'none',
-                      background: 'transparent',
-                      color: active ? BRAND.white : BRAND.deepBlue,
-                      fontSize: 10.5,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {m.label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: 16.5, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+                    4-SBU Target Quota vs. Commercial Pipeline
+                  </h3>
+                  <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
+                    {chartMode === 'PCT'
+                      ? `Pipeline & Signed Won scaled as % of each SBU's ${periodMeta.label} quota`
+                      : `Values shown in Million ETB (M) for ${periodMeta.label}`}
+                  </div>
+                </div>
 
-          {/* 3-Color Grouped Vertical Bar Chart */}
-          <div
-            key={`sbu-bars-${period}-${chartMode}-${activeSbuFilter}`}
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: 14,
-              alignItems: 'end',
-              height: 195,
-              padding: '12px 10px 6px 10px',
-              borderBottom: `1px solid ${BRAND.border}`,
-              background: BRAND.canvas,
-              borderRadius: '10px 10px 0 0',
-            }}
-          >
-            {metrics.sbuRows.map((row, idx) => {
-              const quotaH =
-                chartMode === 'PCT'
-                  ? Math.max(8, Math.round((100 / metrics.maxSbuPct) * 140))
-                  : Math.max(8, Math.round((row.quota / metrics.maxSbuEtb) * 140))
-
-              const pipeH =
-                chartMode === 'PCT'
-                  ? row.pipePct > 0
-                    ? Math.max(10, Math.round((Math.min(row.pipePct, metrics.maxSbuPct) / metrics.maxSbuPct) * 140))
-                    : 4
-                  : row.pipeline > 0
-                  ? Math.max(8, Math.round((row.pipeline / metrics.maxSbuEtb) * 140))
-                  : 4
-
-              const wonH =
-                chartMode === 'PCT'
-                  ? row.wonPct > 0
-                    ? Math.max(10, Math.round((Math.min(row.wonPct, metrics.maxSbuPct) / metrics.maxSbuPct) * 140))
-                    : 4
-                  : row.won > 0
-                  ? Math.max(8, Math.round((row.won / metrics.maxSbuEtb) * 140))
-                  : 4
-
-              const baseDelay = idx * 80
-              const pipeLabel =
-                chartMode === 'PCT' ? `${row.pipePct.toFixed(1)}%` : formatEtbShort(row.pipeline)
-              const wonLabel =
-                chartMode === 'PCT' ? `${row.wonPct.toFixed(1)}%` : formatEtbShort(row.won)
-
-              return (
+                {/* Liquid Segmented Toggle: ETB | % Quota */}
                 <div
-                  key={row.code}
+                  ref={chartModeMotion.containerRef}
+                  role="group"
+                  aria-label="4-SBU Chart Unit Toggle"
                   style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'flex-end',
-                    height: '100%',
-                    opacity: activeSbuFilter !== 'ALL' && !row.isSelected ? 0.45 : 1,
+                    position: 'relative',
+                    display: 'inline-flex',
+                    background: BRAND.canvas,
+                    border: `1px solid ${BRAND.border}`,
+                    borderRadius: 8,
+                    padding: 3,
+                    gap: 2,
                   }}
                 >
                   <div
+                    ref={chartModeMotion.indicatorRef}
+                    aria-hidden="true"
                     style={{
-                      fontSize: 9.5,
-                      fontWeight: 700,
-                      color: row.won > 0 ? BRAND.orangeDark : BRAND.lightBlue,
-                      marginBottom: 4,
-                      whiteSpace: 'nowrap',
+                      position: 'absolute',
+                      inset: 0,
+                      opacity: 0,
+                      background: BRAND.lightBlue,
+                      pointerEvents: 'none',
+                      zIndex: 0,
+                      willChange: 'clip-path',
                     }}
-                  >
-                    {chartMode === 'PCT'
-                      ? `W:${row.wonPct.toFixed(0)}% P:${row.pipePct.toFixed(0)}%`
-                      : row.won > 0
-                      ? wonLabel
-                      : ''}
-                  </div>
-
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'flex-end',
-                      justifyContent: 'center',
-                      gap: 5,
-                      height: 142,
-                      width: '100%',
-                    }}
-                  >
-                    <div
-                      className="crm-bar-grow-y"
-                      title={`${row.code} Quota: ${chartMode === 'PCT' ? '100%' : formatEtbShort(row.quota)}`}
-                      style={{
-                        width: 18,
-                        height: quotaH,
-                        background: BRAND.deepBlue,
-                        borderRadius: '5px 5px 0 0',
-                        animationDelay: `${baseDelay}ms`,
-                      }}
-                    />
-                    <div
-                      className="crm-bar-grow-y"
-                      title={`${row.code} Active Pipeline: ${pipeLabel} (${formatEtbShort(row.pipeline)})`}
-                      style={{
-                        width: 18,
-                        height: pipeH,
-                        background: BRAND.lightBlue,
-                        borderRadius: '5px 5px 0 0',
-                        animationDelay: `${baseDelay + 60}ms`,
-                      }}
-                    />
-                    <div
-                      className="crm-bar-grow-y"
-                      title={`${row.code} Signed Won: ${wonLabel} (${formatEtbShort(row.won)})`}
-                      style={{
-                        width: 18,
-                        height: wonH,
-                        background: BRAND.orange,
-                        borderRadius: '5px 5px 0 0',
-                        animationDelay: `${baseDelay + 120}ms`,
-                      }}
-                    />
-                  </div>
-                  <div style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: BRAND.deepBlue }}>
-                    {row.code}
-                  </div>
-                  <div style={{ fontSize: 10, color: BRAND.textMuted }}>
-                    {chartMode === 'PCT'
-                      ? '100% quota'
-                      : `${(row.quota / 1_000_000).toFixed(1)}M goal`}
-                  </div>
+                  />
+                  {[
+                    { id: 'ETB', label: 'ETB' },
+                    { id: 'PCT', label: '% Quota' },
+                  ].map((m) => {
+                    const active = chartMode === m.id
+                    return (
+                      <button
+                        key={m.id}
+                        ref={chartModeMotion.registerItem(m.id)}
+                        type="button"
+                        onClick={() => setChartMode(m.id)}
+                        style={{
+                          position: 'relative',
+                          zIndex: 1,
+                          padding: '4px 10px',
+                          borderRadius: 6,
+                          border: 'none',
+                          background: 'transparent',
+                          color: active ? BRAND.white : BRAND.deepBlue,
+                          fontSize: 10.5,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {m.label}
+                      </button>
+                    )
+                  })}
                 </div>
-              )
-            })}
-          </div>
+              </div>
 
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: 10,
-              fontSize: 11,
-              color: BRAND.deepBlue,
-              fontWeight: 700,
-            }}
-          >
-            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <span style={{ width: 10, height: 10, borderRadius: 2, background: BRAND.deepBlue }} />
-                {chartMode === 'PCT' ? 'Quota (100%)' : 'Target Quota'}
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <span style={{ width: 10, height: 10, borderRadius: 2, background: BRAND.lightBlue }} />
-                Active Pipeline
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <span style={{ width: 10, height: 10, borderRadius: 2, background: BRAND.orange }} />
-                Signed Won
-              </span>
+              {/* 3-Color Grouped Vertical Bar Chart */}
+              <div
+                key={`sbu-bars-${period}-${chartMode}-${activeSbuFilter}`}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(4, 1fr)',
+                  gap: 14,
+                  alignItems: 'end',
+                  height: 205,
+                  padding: '14px 10px 8px 10px',
+                  borderBottom: `1px solid ${BRAND.border}`,
+                  background: BRAND.canvas,
+                  borderRadius: '10px 10px 0 0',
+                }}
+              >
+                {metrics.sbuRows.map((row, idx) => {
+                  const quotaH =
+                    chartMode === 'PCT'
+                      ? Math.max(8, Math.round((100 / metrics.maxSbuPct) * 142))
+                      : Math.max(8, Math.round((row.quota / metrics.maxSbuEtb) * 142))
+
+                  const pipeH =
+                    chartMode === 'PCT'
+                      ? row.pipePct > 0
+                        ? Math.max(10, Math.round((Math.min(row.pipePct, metrics.maxSbuPct) / metrics.maxSbuPct) * 142))
+                        : 4
+                      : row.pipeline > 0
+                      ? Math.max(8, Math.round((row.pipeline / metrics.maxSbuEtb) * 142))
+                      : 4
+
+                  const wonH =
+                    chartMode === 'PCT'
+                      ? row.wonPct > 0
+                        ? Math.max(10, Math.round((Math.min(row.wonPct, metrics.maxSbuPct) / metrics.maxSbuPct) * 142))
+                        : 4
+                      : row.won > 0
+                      ? Math.max(8, Math.round((row.won / metrics.maxSbuEtb) * 142))
+                      : 4
+
+                  const baseDelay = idx * 80
+                  const pipeLabel =
+                    chartMode === 'PCT' ? `${row.pipePct.toFixed(1)}%` : formatEtbShort(row.pipeline)
+                  const wonLabel =
+                    chartMode === 'PCT' ? `${row.wonPct.toFixed(1)}%` : formatEtbShort(row.won)
+
+                  return (
+                    <div
+                      key={row.code}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'flex-end',
+                        height: '100%',
+                        opacity: activeSbuFilter !== 'ALL' && !row.isSelected ? 0.42 : 1,
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: 9.5,
+                          fontWeight: 700,
+                          color: row.won > 0 ? BRAND.orangeDark : BRAND.lightBlue,
+                          marginBottom: 4,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {chartMode === 'PCT'
+                          ? `W:${row.wonPct.toFixed(0)}% P:${row.pipePct.toFixed(0)}%`
+                          : row.won > 0
+                          ? wonLabel
+                          : ''}
+                      </div>
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'flex-end',
+                          justifyContent: 'center',
+                          gap: 6,
+                          height: 146,
+                          width: '100%',
+                        }}
+                      >
+                        <div
+                          className="crm-bar-grow-y"
+                          title={`${row.code} Quota: ${chartMode === 'PCT' ? '100%' : formatEtbShort(row.quota)}`}
+                          style={{
+                            width: 18,
+                            height: quotaH,
+                            background: BRAND.deepBlue,
+                            borderRadius: '5px 5px 0 0',
+                            animationDelay: `${baseDelay}ms`,
+                          }}
+                        />
+                        <div
+                          className="crm-bar-grow-y"
+                          title={`${row.code} Active Pipeline: ${pipeLabel} (${formatEtbShort(row.pipeline)})`}
+                          style={{
+                            width: 18,
+                            height: pipeH,
+                            background: BRAND.lightBlue,
+                            borderRadius: '5px 5px 0 0',
+                            animationDelay: `${baseDelay + 60}ms`,
+                          }}
+                        />
+                        <div
+                          className="crm-bar-grow-y"
+                          title={`${row.code} Signed Won: ${wonLabel} (${formatEtbShort(row.won)})`}
+                          style={{
+                            width: 18,
+                            height: wonH,
+                            background: BRAND.orange,
+                            borderRadius: '5px 5px 0 0',
+                            animationDelay: `${baseDelay + 120}ms`,
+                          }}
+                        />
+                      </div>
+                      <div style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: BRAND.deepBlue }}>
+                        {row.code}
+                      </div>
+                      <div style={{ fontSize: 10, color: BRAND.textMuted }}>
+                        {chartMode === 'PCT'
+                          ? '100% quota'
+                          : `${(row.quota / 1_000_000).toFixed(1)}M goal`}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 10,
+                  fontSize: 11,
+                  color: BRAND.deepBlue,
+                  fontWeight: 700,
+                }}
+              >
+                <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <span style={{ width: 9, height: 9, borderRadius: 2, background: BRAND.deepBlue }} />
+                    {chartMode === 'PCT' ? 'Quota (100%)' : 'Target Quota'}
+                  </span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <span style={{ width: 9, height: 9, borderRadius: 2, background: BRAND.lightBlue }} />
+                    Active Pipeline
+                  </span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <span style={{ width: 9, height: 9, borderRadius: 2, background: BRAND.orange }} />
+                    Signed Won
+                  </span>
+                </div>
+
+                <span style={{ color: BRAND.textMuted, fontWeight: 600 }}>
+                  {metrics.wonCount + metrics.activeCount} active/won deals
+                </span>
+              </div>
             </div>
-
-            <span style={{ color: BRAND.textMuted, fontWeight: 600 }}>
-              4 SBUs • {metrics.wonCount + metrics.activeCount} active/won deals
-            </span>
           </div>
-        </div>
+        ) : (
+          <div key={`velocity-${activeSbuFilter}`} className="crm-page-enter">
+            <WinRateVelocityPanel selectedSbu={selectedSbu} />
+          </div>
+        )}
       </section>
 
       {/* MODAL 1: SBU REVENUE QUOTAS EDITOR */}

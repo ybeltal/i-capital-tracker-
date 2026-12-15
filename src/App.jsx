@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { supabase } from './supabase'
 import './index.css'
 import { BRAND, ROLE_CONFIGS } from './brandTheme'
@@ -11,7 +11,6 @@ import UserGuideModal from './UserManualModal'
 import SpotlightTour from './SpotlightTour'
 import CrmAssistantChat from './CrmAssistantChat'
 import NotificationBell from './NotificationBell'
-import WinRateVelocityPanel from './components/WinRateVelocityPanel.jsx'
 
 // Real Feature Components
 import ProposalList from './ProposalList'
@@ -59,6 +58,12 @@ export default function App() {
   const [refreshVersion, setRefreshVersion] = useState(0)
   const [globalToast, setGlobalToast] = useState('')
 
+  // Compact Header Dropdowns
+  const [showQuickCreate, setShowQuickCreate] = useState(false)
+  const [showAccountMenu, setShowAccountMenu] = useState(false)
+  const quickCreateRef = useRef(null)
+  const accountMenuRef = useRef(null)
+
   const [notifCounts, setNotifCounts] = useState({ total: 0, smealReview: 0 })
   const [focusProjectId, setFocusProjectId] = useState(null)
 
@@ -88,6 +93,30 @@ export default function App() {
     setGlobalToast(msg)
     setTimeout(() => setGlobalToast(''), 4500)
   }
+
+  // Close header dropdowns cleanly on outside click or Escape
+  useEffect(() => {
+    function handleOutsideClick(e) {
+      if (quickCreateRef.current && !quickCreateRef.current.contains(e.target)) {
+        setShowQuickCreate(false)
+      }
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target)) {
+        setShowAccountMenu(false)
+      }
+    }
+    function handleEscape(e) {
+      if (e.key === 'Escape') {
+        setShowQuickCreate(false)
+        setShowAccountMenu(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -188,6 +217,7 @@ export default function App() {
   }
 
   async function handleSignOut() {
+    setShowAccountMenu(false)
     await supabase.auth.signOut()
     setSession(null)
     setProfile(null)
@@ -204,6 +234,13 @@ export default function App() {
     profile?.email === 'ybeltal@icapitalafrica.org'
   const isEffectiveSuperAdmin = effectiveRole === 'admin'
   const activeTabMeta = TABS.find((t) => t.id === activeTab) || TABS[0]
+  const displayName = profile?.full_name || profile?.email?.split('@')[0] || 'User'
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('')
 
   if (authLoading) {
     return (
@@ -510,7 +547,7 @@ export default function App() {
     )
   }
 
-  // Authenticated Platform
+  // Authenticated Platform — Clean Executive Shell
   return (
     <div
       style={{
@@ -521,14 +558,16 @@ export default function App() {
         color: BRAND.deepBlue,
       }}
     >
-      {/* 1. VERTICAL LEFT SIDEBAR */}
+      {/* ========================================================= */}
+      {/* 1. VERTICAL LEFT SIDEBAR (DEEP BLUE, QUIET UTILITIES)     */}
+      {/* ========================================================= */}
       <aside
         style={{
-          width: sidebarCollapsed ? 76 : 254,
+          width: sidebarCollapsed ? 74 : 248,
           flexShrink: 0,
           background: `linear-gradient(180deg, ${BRAND.deepBlueDark} 0%, ${BRAND.deepBlue} 100%)`,
           color: BRAND.white,
-          borderRight: `3px solid ${BRAND.orange}`,
+          borderRight: `2px solid rgba(247, 128, 25, 0.7)`,
           position: 'sticky',
           top: 0,
           height: '100vh',
@@ -544,8 +583,8 @@ export default function App() {
           {/* Top Brand Block */}
           <div
             style={{
-              padding: sidebarCollapsed ? '14px 10px' : '15px 16px 13px 16px',
-              borderBottom: '1px solid rgba(74, 125, 188, 0.28)',
+              padding: sidebarCollapsed ? '14px 10px' : '15px 15px 13px 15px',
+              borderBottom: '1px solid rgba(74, 125, 188, 0.24)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: sidebarCollapsed ? 'center' : 'space-between',
@@ -577,9 +616,9 @@ export default function App() {
                 <div style={{ minWidth: 0 }}>
                   <div
                     style={{
-                      fontSize: 13.5,
+                      fontSize: 14,
                       fontWeight: 700,
-                      letterSpacing: '0.5px',
+                      letterSpacing: '0.4px',
                       fontFamily: BRAND.fontHeading,
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
@@ -600,13 +639,13 @@ export default function App() {
               onClick={() => setSidebarCollapsed((c) => !c)}
               title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               style={{
-                background: 'rgba(74, 125, 188, 0.24)',
-                border: `1px solid ${BRAND.lightBlue}`,
+                background: 'rgba(74, 125, 188, 0.2)',
+                border: '1px solid rgba(74, 125, 188, 0.45)',
                 borderRadius: 6,
-                width: 30,
-                height: 30,
+                width: 28,
+                height: 28,
                 color: BRAND.white,
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: 700,
                 cursor: 'pointer',
                 display: 'flex',
@@ -619,19 +658,19 @@ export default function App() {
             </button>
           </div>
 
-          {/* Role Badge Strip */}
+          {/* Subtle Role Pill */}
           {!sidebarCollapsed && (
-            <div style={{ padding: '10px 16px 4px 16px' }}>
+            <div style={{ padding: '10px 15px 4px 15px' }}>
               <span
                 style={{
                   display: 'inline-block',
-                  fontSize: 10,
+                  fontSize: 9.5,
                   fontWeight: 700,
                   textTransform: 'uppercase',
                   background: activeRoleConfig.badgeBg,
                   color: activeRoleConfig.badgeText,
                   border: activeRoleConfig.badgeBorder,
-                  padding: '3px 9px',
+                  padding: '2px 8px',
                   borderRadius: 4,
                   letterSpacing: '0.4px',
                 }}
@@ -659,7 +698,7 @@ export default function App() {
                 position: 'absolute',
                 inset: 0,
                 opacity: 0,
-                background: `linear-gradient(90deg, ${BRAND.orange} 0px, ${BRAND.orange} 12px, ${BRAND.lightBlue} 12px, ${BRAND.lightBlue} 100%)`,
+                background: `linear-gradient(90deg, ${BRAND.orange} 0px, ${BRAND.orange} 10px, ${BRAND.lightBlue} 10px, ${BRAND.lightBlue} 100%)`,
                 pointerEvents: 'none',
                 zIndex: 0,
                 willChange: 'clip-path',
@@ -669,14 +708,15 @@ export default function App() {
             {!sidebarCollapsed && (
               <div
                 style={{
-                  fontSize: 9.5,
+                  fontSize: 9,
                   fontWeight: 700,
-                  letterSpacing: '0.8px',
+                  letterSpacing: '0.85px',
                   color: BRAND.lightBlueBorder,
                   padding: '2px 10px 5px 10px',
                   textTransform: 'uppercase',
                   position: 'relative',
                   zIndex: 1,
+                  opacity: 0.85,
                 }}
               >
                 Workspace Modules
@@ -714,7 +754,7 @@ export default function App() {
                   }}
                 >
                   <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                    <span style={{ fontSize: 15, flexShrink: 0 }}>{tab.icon}</span>
+                    <span style={{ fontSize: 14.5, flexShrink: 0 }}>{tab.icon}</span>
                     {!sidebarCollapsed && (
                       <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {tab.label}
@@ -745,15 +785,15 @@ export default function App() {
             })}
           </nav>
 
-          {/* SBU Quick Filter Widget (Expanded Sidebar Only) */}
+          {/* Compact SBU Quick Filter Widget (Expanded Only) */}
           {!sidebarCollapsed && (
             <div
               style={{
                 margin: '4px 12px 12px 12px',
-                padding: '11px 12px',
+                padding: '10px 11px',
                 borderRadius: 10,
-                background: 'rgba(26, 45, 69, 0.55)',
-                border: '1px solid rgba(74, 125, 188, 0.35)',
+                background: 'rgba(26, 45, 69, 0.48)',
+                border: '1px solid rgba(74, 125, 188, 0.28)',
               }}
             >
               <div
@@ -761,9 +801,9 @@ export default function App() {
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  fontSize: 9.5,
+                  fontSize: 9,
                   fontWeight: 700,
-                  letterSpacing: '0.7px',
+                  letterSpacing: '0.75px',
                   color: BRAND.lightBlueBorder,
                   textTransform: 'uppercase',
                   marginBottom: 8,
@@ -803,8 +843,10 @@ export default function App() {
                       style={{
                         padding: '4px 8px',
                         borderRadius: 6,
-                        border: active ? `1px solid ${BRAND.orange}` : '1px solid rgba(74, 125, 188, 0.35)',
-                        background: active ? BRAND.orange : 'rgba(74, 125, 188, 0.14)',
+                        border: active
+                          ? `1px solid ${BRAND.orange}`
+                          : '1px solid rgba(74, 125, 188, 0.3)',
+                        background: active ? BRAND.orange : 'rgba(74, 125, 188, 0.12)',
                         color: BRAND.white,
                         fontSize: 10.5,
                         fontWeight: 700,
@@ -820,25 +862,26 @@ export default function App() {
           )}
         </div>
 
-        {/* Bottom Governance, Help & Developer Credit */}
+        {/* Quiet Bottom Governance & Help Links + Developer Credit */}
         <div
           style={{
-            padding: sidebarCollapsed ? '12px 8px' : '12px 12px 14px 12px',
-            borderTop: '1px solid rgba(74, 125, 188, 0.28)',
+            padding: sidebarCollapsed ? '10px 8px' : '10px 12px 12px 12px',
+            borderTop: '1px solid rgba(74, 125, 188, 0.22)',
             display: 'flex',
             flexDirection: 'column',
-            gap: 6,
+            gap: 2,
           }}
         >
           {!sidebarCollapsed && (
             <div
               style={{
-                fontSize: 9.5,
+                fontSize: 9,
                 fontWeight: 700,
                 letterSpacing: '0.8px',
                 color: BRAND.lightBlueBorder,
-                padding: '0 4px 2px 4px',
+                padding: '0 8px 4px 8px',
                 textTransform: 'uppercase',
+                opacity: 0.75,
               }}
             >
               Governance &amp; Help
@@ -847,62 +890,65 @@ export default function App() {
 
           <button
             type="button"
+            className="crm-sidebar-util"
             title="Take 60s Tour"
             onClick={() => setShowTour(true)}
             style={{
               width: '100%',
-              padding: sidebarCollapsed ? '8px 0' : '7px 10px',
-              backgroundColor: 'rgba(74, 125, 188, 0.22)',
-              color: BRAND.white,
-              border: `1px solid ${BRAND.lightBlue}`,
+              padding: sidebarCollapsed ? '8px 0' : '7px 9px',
+              backgroundColor: 'transparent',
+              color: BRAND.lightBlueTint,
+              border: 'none',
               borderRadius: 7,
               cursor: 'pointer',
-              fontWeight: 700,
+              fontWeight: 600,
               fontSize: 11.5,
               display: 'flex',
               alignItems: 'center',
               justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
-              gap: 8,
+              gap: 9,
             }}
           >
-            <span>⚡</span>
+            <span style={{ opacity: 0.9 }}>⚡</span>
             {!sidebarCollapsed && <span>Take 60s Tour</span>}
           </button>
 
           <button
             type="button"
+            className="crm-sidebar-util"
             title="User Manual & SOP"
             onClick={() => setShowUserGuide(true)}
             style={{
               width: '100%',
-              padding: sidebarCollapsed ? '8px 0' : '7px 10px',
-              backgroundColor: BRAND.lightBlue,
-              color: BRAND.white,
+              padding: sidebarCollapsed ? '8px 0' : '7px 9px',
+              backgroundColor: 'transparent',
+              color: BRAND.lightBlueTint,
               border: 'none',
               borderRadius: 7,
               cursor: 'pointer',
-              fontWeight: 700,
+              fontWeight: 600,
               fontSize: 11.5,
               display: 'flex',
               alignItems: 'center',
               justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
-              gap: 8,
+              gap: 9,
             }}
           >
-            <span>📘</span>
+            <span style={{ opacity: 0.9 }}>📘</span>
             {!sidebarCollapsed && <span>User Manual &amp; SOP</span>}
           </button>
 
           {isActualAdmin && (
             <button
               type="button"
+              className="crm-sidebar-util"
               title="Manage Roles"
               onClick={() => setShowRoleManager(true)}
               style={{
                 width: '100%',
-                padding: sidebarCollapsed ? '8px 0' : '7px 10px',
-                backgroundColor: BRAND.orange,
-                color: BRAND.white,
+                padding: sidebarCollapsed ? '8px 0' : '7px 9px',
+                backgroundColor: 'transparent',
+                color: BRAND.orangeBorder,
                 border: 'none',
                 borderRadius: 7,
                 cursor: 'pointer',
@@ -911,7 +957,7 @@ export default function App() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
-                gap: 8,
+                gap: 9,
               }}
             >
               <span>🛡️</span>
@@ -924,9 +970,10 @@ export default function App() {
               style={{
                 marginTop: 6,
                 paddingTop: 8,
-                borderTop: '1px solid rgba(74, 125, 188, 0.22)',
+                borderTop: '1px solid rgba(74, 125, 188, 0.18)',
                 fontSize: 10,
                 color: BRAND.lightBlueBorder,
+                opacity: 0.78,
                 textAlign: 'center',
               }}
             >
@@ -936,186 +983,84 @@ export default function App() {
         </div>
       </aside>
 
-      {/* 2. RIGHT WORKSPACE COLUMN */}
+      {/* ========================================================= */}
+      {/* 2. RIGHT WORKSPACE COLUMN (SINGLE CONSOLIDATED HEADER)    */}
+      {/* ========================================================= */}
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <header
           style={{
-            background: `linear-gradient(90deg, ${BRAND.deepBlue} 0%, ${BRAND.deepBlueDark} 100%)`,
-            color: BRAND.white,
-            padding: '10px 24px',
+            background: BRAND.white,
+            color: BRAND.deepBlue,
+            padding: '10px 26px',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             flexWrap: 'wrap',
             gap: 12,
-            borderBottom: `2px solid ${BRAND.orange}`,
+            borderBottom: `1px solid ${BRAND.border}`,
             position: 'sticky',
             top: 0,
             zIndex: 40,
+            boxShadow: '0 1px 4px rgba(37, 62, 94, 0.04)',
           }}
         >
-          <div key={activeTab} className="crm-page-enter" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ fontSize: 16 }}>{activeTabMeta.icon}</span>
-            <span style={{ fontSize: 15, fontWeight: 700, fontFamily: BRAND.fontHeading, letterSpacing: '0.3px' }}>
-              {activeTabMeta.label}
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <NotificationBell
-              userProfile={profile}
-              effectiveRole={effectiveRole}
-              onNavigateTab={(tab) => setActiveTab(tab)}
-              onNavigateToProject={(projectId) => {
-                setFocusProjectId(projectId)
-                setActiveTab('projects')
-              }}
-              onUnreadCountChange={(counts) => setNotifCounts(counts)}
-            />
-
-            {isActualAdmin && (
-              <div
+          {/* Left: Module Title + Subtle Greeting */}
+          <div key={activeTab} className="crm-page-enter" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 17 }}>{activeTabMeta.icon}</span>
+              <span
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  background: BRAND.deepBlueDark,
-                  border: `1px solid ${BRAND.lightBlue}`,
-                  padding: '3px 8px',
-                  borderRadius: 6,
+                  fontSize: 17,
+                  fontWeight: 700,
+                  fontFamily: BRAND.fontHeading,
+                  color: BRAND.deepBlue,
                 }}
               >
-                <span style={{ fontSize: 10, color: BRAND.lightBlueBorder, fontWeight: 700 }}>VIEW:</span>
-                <select
-                  value={previewRole || profile?.role || 'admin'}
-                  onChange={(e) => setPreviewRole(e.target.value === profile?.role ? '' : e.target.value)}
-                  style={{
-                    background: 'transparent',
-                    color: BRAND.white,
-                    border: 'none',
-                    fontSize: 11,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    outline: 'none',
-                  }}
-                >
-                  <option value="admin" style={{ background: BRAND.deepBlue }}>Executive Admin</option>
-                  <option value="exec_mgmt" style={{ background: BRAND.deepBlue }}>Senior Management</option>
-                  <option value="smeal" style={{ background: BRAND.deepBlue }}>SMEAL Team</option>
-                  <option value="bd_manager" style={{ background: BRAND.deepBlue }}>BD Manager</option>
-                  <option value="tech_lead" style={{ background: BRAND.deepBlue }}>Technical Lead</option>
-                  <option value="sales_officer" style={{ background: BRAND.deepBlue }}>Sales Officer</option>
-                  <option value="read_only" style={{ background: BRAND.deepBlue }}>Reporting Viewer</option>
-                </select>
-              </div>
-            )}
-
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                background: BRAND.deepBlueDark,
-                padding: '4px 10px',
-                borderRadius: 20,
-                fontSize: 11,
-                border: '1px solid rgba(74, 125, 188, 0.45)',
-              }}
-            >
-              <span style={{ fontWeight: 700, color: BRAND.white }}>{profile?.email?.split('@')[0]}</span>
-              <span style={{ fontSize: 9.5, color: BRAND.orange, fontWeight: 700 }}>
-                Scope: {profile?.assigned_sbu || 'All'}
+                {activeTabMeta.label}
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={handleSignOut}
+            <span
               style={{
-                padding: '5px 10px',
-                background: 'transparent',
-                border: `1px solid ${BRAND.lightBlueBorder}`,
-                borderRadius: 6,
-                color: BRAND.lightBlueTint,
-                fontSize: 11,
-                fontWeight: 700,
-                cursor: 'pointer',
+                height: 16,
+                width: 1,
+                background: BRAND.border,
+                display: 'inline-block',
               }}
-            >
-              Sign out
-            </button>
-          </div>
-        </header>
+            />
 
-        {notifCounts.smealReview > 0 && activeRoleConfig.canApproveSmeal && activeTab !== 'projects' && (
-          <div
-            className="crm-page-enter"
-            style={{
-              background: BRAND.orangeTint,
-              borderBottom: `1px solid ${BRAND.orangeBorder}`,
-              padding: '9px 24px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: 10,
-            }}
-          >
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: BRAND.deepBlue }}>
-              <span style={{ color: BRAND.orange }}>🛡️ SMEAL Approval Required:</span>{' '}
-              {notifCounts.smealReview} signed agreement{notifCounts.smealReview === 1 ? '' : 's'} awaiting verification to unlock project delivery.
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveTab('projects')}
-              style={{
-                padding: '5px 12px',
-                borderRadius: 6,
-                border: 'none',
-                background: BRAND.orange,
-                color: BRAND.white,
-                fontSize: 11.5,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              Open SMEAL Approval Desk →
-            </button>
-          </div>
-        )}
-
-        {/* Single-Row Welcome & Quick Action Bar */}
-        <section
-          style={{
-            background: BRAND.white,
-            borderBottom: `1px solid ${BRAND.border}`,
-            padding: '10px 24px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 12,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 15, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
-              Welcome back, {profile?.full_name || profile?.email?.split('@')[0]}
+            <span style={{ fontSize: 12, color: BRAND.textMuted, fontWeight: 600 }}>
+              Welcome back, <strong style={{ color: BRAND.deepBlue }}>{displayName}</strong>
             </span>
-            <span style={{ fontSize: 11.5, color: BRAND.textMuted }}>
-              • The i-Capital Africa Institute
-            </span>
+
+            {previewRole && (
+              <span
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  background: BRAND.orangeTint,
+                  color: BRAND.orangeDark,
+                  border: `1px solid ${BRAND.orangeBorder}`,
+                  padding: '2px 8px',
+                  borderRadius: 999,
+                }}
+              >
+                Previewing: {activeRoleConfig.label}
+              </span>
+            )}
           </div>
 
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {/* Right: AI Parser + Quick Create Dropdown + Notifications + Account Menu */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
             <button
               type="button"
               onClick={() => setShowAiParserModal(true)}
               style={{
-                padding: '6px 12px',
-                background: BRAND.lightBlue,
-                color: BRAND.white,
-                border: 'none',
-                borderRadius: 6,
+                padding: '7px 12px',
+                background: BRAND.lightBlueTint,
+                color: BRAND.deepBlue,
+                border: `1px solid ${BRAND.lightBlueBorder}`,
+                borderRadius: 8,
                 fontSize: 11.5,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -1124,63 +1069,312 @@ export default function App() {
                 gap: 6,
               }}
             >
-              ✨ AI Tender Parser
+              <span>✨</span>
+              <span>AI Parser</span>
             </button>
 
+            {/* + Quick Create Dropdown */}
+            <div ref={quickCreateRef} style={{ position: 'relative' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowQuickCreate((v) => !v)
+                  setShowAccountMenu(false)
+                }}
+                style={{
+                  padding: '7px 14px',
+                  background: BRAND.orange,
+                  color: BRAND.white,
+                  border: 'none',
+                  borderRadius: 8,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  boxShadow: '0 3px 10px rgba(247, 128, 25, 0.25)',
+                }}
+              >
+                <span>+ Quick Create</span>
+                <span style={{ fontSize: 10, opacity: 0.9 }}>▾</span>
+              </button>
+
+              {showQuickCreate && (
+                <div
+                  className="crm-dropdown-menu"
+                  style={{
+                    position: 'absolute',
+                    right: 0,
+                    top: 'calc(100% + 6px)',
+                    width: 230,
+                    background: BRAND.white,
+                    border: `1px solid ${BRAND.border}`,
+                    borderRadius: 10,
+                    boxShadow: '0 14px 32px rgba(26, 45, 69, 0.16)',
+                    padding: 6,
+                    zIndex: 200,
+                  }}
+                >
+                  {[
+                    {
+                      icon: '📑',
+                      label: 'New Proposal Mandate',
+                      sub: 'Stage-gate bid tracker',
+                      action: () => setShowNewProposalModal(true),
+                    },
+                    {
+                      icon: '🎯',
+                      label: 'New Pre-Tender Lead',
+                      sub: 'Capture & migrate to pipeline',
+                      action: () => setShowNewLeadModal(true),
+                    },
+                    {
+                      icon: '🏢',
+                      label: 'New Client / Entity',
+                      sub: 'Add procuring organization',
+                      action: () => setShowNewClientModal(true),
+                    },
+                    {
+                      icon: '✨',
+                      label: 'AI TOR / RFP Parser',
+                      sub: 'Extract from PDF or Word',
+                      action: () => setShowAiParserModal(true),
+                    },
+                  ].map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      className="crm-dropdown-item"
+                      onClick={() => {
+                        setShowQuickCreate(false)
+                        item.action()
+                      }}
+                      style={{
+                        width: '100%',
+                        textAlign: 'left',
+                        background: 'transparent',
+                        border: 'none',
+                        borderRadius: 7,
+                        padding: '8px 10px',
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 10,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <span style={{ fontSize: 15, marginTop: 1 }}>{item.icon}</span>
+                      <div>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: BRAND.deepBlue }}>
+                          {item.label}
+                        </div>
+                        <div style={{ fontSize: 10.5, color: BRAND.textMuted }}>{item.sub}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Notification Bell inside Deep Blue Pill for Contrast */}
+            <div
+              style={{
+                background: BRAND.deepBlue,
+                borderRadius: 8,
+                padding: '2px 4px',
+                display: 'flex',
+                alignItems: 'center',
+              }}
+            >
+              <NotificationBell
+                userProfile={profile}
+                effectiveRole={effectiveRole}
+                onNavigateTab={(tab) => setActiveTab(tab)}
+                onNavigateToProject={(projectId) => {
+                  setFocusProjectId(projectId)
+                  setActiveTab('projects')
+                }}
+                onUnreadCountChange={(counts) => setNotifCounts(counts)}
+              />
+            </div>
+
+            {/* Compact Account Menu (Role Switcher + Scope + Sign Out) */}
+            <div ref={accountMenuRef} style={{ position: 'relative' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAccountMenu((v) => !v)
+                  setShowQuickCreate(false)
+                }}
+                style={{
+                  padding: '4px 10px 4px 5px',
+                  background: BRAND.canvas,
+                  border: `1px solid ${BRAND.border}`,
+                  borderRadius: 999,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  cursor: 'pointer',
+                  color: BRAND.deepBlue,
+                }}
+              >
+                <span
+                  style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: '50%',
+                    background: BRAND.deepBlue,
+                    color: BRAND.white,
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontFamily: BRAND.fontHeading,
+                  }}
+                >
+                  {initials || 'U'}
+                </span>
+                <span style={{ fontSize: 11.5, fontWeight: 700 }}>
+                  {profile?.email?.split('@')[0]}
+                </span>
+                <span style={{ fontSize: 10, color: BRAND.textMuted }}>▾</span>
+              </button>
+
+              {showAccountMenu && (
+                <div
+                  className="crm-dropdown-menu"
+                  style={{
+                    position: 'absolute',
+                    right: 0,
+                    top: 'calc(100% + 6px)',
+                    width: 250,
+                    background: BRAND.white,
+                    border: `1px solid ${BRAND.border}`,
+                    borderRadius: 12,
+                    boxShadow: '0 16px 36px rgba(26, 45, 69, 0.16)',
+                    padding: 12,
+                    zIndex: 200,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 10,
+                  }}
+                >
+                  <div style={{ borderBottom: `1px solid ${BRAND.border}`, paddingBottom: 9 }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: BRAND.deepBlue }}>
+                      {displayName}
+                    </div>
+                    <div style={{ fontSize: 11, color: BRAND.textMuted }}>{profile?.email}</div>
+                    <div style={{ fontSize: 10.5, color: BRAND.lightBlue, fontWeight: 700, marginTop: 3 }}>
+                      Scope: {profile?.assigned_sbu || 'All SBUs'}
+                    </div>
+                  </div>
+
+                  {isActualAdmin && (
+                    <div>
+                      <label
+                        style={{
+                          display: 'block',
+                          fontSize: 10,
+                          fontWeight: 700,
+                          color: BRAND.textMuted,
+                          textTransform: 'uppercase',
+                          marginBottom: 4,
+                        }}
+                      >
+                        Preview Role View
+                      </label>
+                      <select
+                        value={previewRole || profile?.role || 'admin'}
+                        onChange={(e) =>
+                          setPreviewRole(e.target.value === profile?.role ? '' : e.target.value)
+                        }
+                        style={{
+                          width: '100%',
+                          padding: '7px 9px',
+                          borderRadius: 7,
+                          border: `1px solid ${BRAND.border}`,
+                          background: BRAND.canvas,
+                          color: BRAND.deepBlue,
+                          fontSize: 11.5,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <option value="admin">Executive Admin</option>
+                        <option value="exec_mgmt">Senior Management</option>
+                        <option value="smeal">SMEAL Team</option>
+                        <option value="bd_manager">BD Manager</option>
+                        <option value="tech_lead">Technical Lead</option>
+                        <option value="sales_officer">Sales Officer</option>
+                        <option value="read_only">Reporting Viewer</option>
+                      </select>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    style={{
+                      width: '100%',
+                      padding: '8px 10px',
+                      borderRadius: 7,
+                      border: `1px solid ${BRAND.border}`,
+                      background: BRAND.white,
+                      color: BRAND.deepBlue,
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Sign out
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* SMEAL LIVE ACTION BANNER (Shown Only When Pending Approvals Exist) */}
+        {notifCounts.smealReview > 0 && activeRoleConfig.canApproveSmeal && activeTab !== 'projects' && (
+          <div
+            className="crm-page-enter"
+            style={{
+              background: BRAND.orangeTint,
+              borderBottom: `1px solid ${BRAND.orangeBorder}`,
+              padding: '8px 26px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 10,
+            }}
+          >
+            <div style={{ fontSize: 12, fontWeight: 700, color: BRAND.deepBlue }}>
+              <span style={{ color: BRAND.orange }}>🛡️ SMEAL Approval Required:</span>{' '}
+              {notifCounts.smealReview} signed agreement{notifCounts.smealReview === 1 ? '' : 's'} awaiting verification to unlock project delivery.
+            </div>
             <button
               type="button"
-              onClick={() => setShowNewProposalModal(true)}
+              onClick={() => setActiveTab('projects')}
               style={{
-                padding: '6px 12px',
+                padding: '4px 11px',
+                borderRadius: 6,
+                border: 'none',
                 background: BRAND.orange,
                 color: BRAND.white,
-                border: 'none',
-                borderRadius: 6,
-                fontSize: 11.5,
+                fontSize: 11,
                 fontWeight: 700,
                 cursor: 'pointer',
               }}
             >
-              + New Proposal
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowNewLeadModal(true)}
-              style={{
-                padding: '6px 12px',
-                background: BRAND.white,
-                color: BRAND.deepBlue,
-                border: `1px solid ${BRAND.lightBlueBorder}`,
-                borderRadius: 6,
-                fontSize: 11.5,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              + New Lead
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowNewClientModal(true)}
-              style={{
-                padding: '6px 12px',
-                background: BRAND.white,
-                color: BRAND.deepBlue,
-                border: `1px solid ${BRAND.lightBlueBorder}`,
-                borderRadius: 6,
-                fontSize: 11.5,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              + New Client
+              Open SMEAL Desk →
             </button>
           </div>
-        </section>
+        )}
 
-        <main style={{ padding: '20px 24px', width: '100%', maxWidth: 1440, margin: '0 auto' }}>
+        {/* Generous Main Workspace Content */}
+        <main style={{ padding: '22px 26px 40px 26px', width: '100%', maxWidth: 1400, margin: '0 auto' }}>
           <div key={activeTab} className="crm-page-enter">
             {activeTab === 'dashboard' && (
               <div key={`dash-${refreshVersion}-${selectedSbu}`}>
@@ -1189,7 +1383,6 @@ export default function App() {
                   selectedSbu={selectedSbu}
                   onSelectSbu={setSelectedSbu}
                 />
-                <WinRateVelocityPanel selectedSbu={selectedSbu} />
               </div>
             )}
 

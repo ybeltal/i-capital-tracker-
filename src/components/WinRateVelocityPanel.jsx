@@ -1,7 +1,7 @@
 /**
  * THE i-CAPITAL AFRICA INSTITUTE — TRUE DECISION-BASED WIN RATE & STAGE VELOCITY
  * iCapGrid CRM • Strict 3-Color Brand Identity (#253E5E, #4A7DBC, #F78019).
- * Separates pending "Under Review" submissions from concluded decisions (Won + Lost).
+ * Displayed cleanly inside the Executive Dashboard's Analytics Tab.
  */
 
 import React, { useState, useEffect, useMemo } from 'react'
@@ -183,6 +183,7 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
     const concluded = won + lost
     const winRatePct = concluded > 0 ? Math.round((won / concluded) * 100) : 0
     const avgDwell = dwellCount > 0 ? Math.round(dwellSum / dwellCount) : 0
+    const totalActiveAndDecided = Math.max(won + lost + underReview + activePrep, 1)
 
     return {
       won,
@@ -193,22 +194,40 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
       underReview,
       activePrep,
       avgDwell,
+      wonShare: (won / totalActiveAndDecided) * 100,
+      reviewShare: (underReview / totalActiveAndDecided) * 100,
+      prepShare: (activePrep / totalActiveAndDecided) * 100,
     }
   }, [deals, activeSbuFilter])
 
-  if (loading) return null
+  if (loading) {
+    return (
+      <div
+        style={{
+          background: BRAND.white,
+          borderRadius: 14,
+          padding: 32,
+          border: `1px solid ${BRAND.border}`,
+          textAlign: 'center',
+          color: BRAND.textMuted,
+          fontSize: 12.5,
+        }}
+      >
+        Calculating win-rate &amp; stage velocity…
+      </div>
+    )
+  }
 
   return (
     <section
-      className="crm-hover-card"
       style={{
         background: BRAND.white,
         borderRadius: 14,
-        padding: '18px 20px',
+        padding: '22px 24px',
         border: `1px solid ${BRAND.border}`,
         display: 'flex',
         flexDirection: 'column',
-        gap: 14,
+        gap: 18,
       }}
     >
       <div
@@ -221,11 +240,11 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
         }}
       >
         <div>
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
-            📊 True Decision-Based Win Rate &amp; Stage Velocity
+          <h3 style={{ margin: 0, fontSize: 16.5, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+            True Decision-Based Win Rate &amp; Stage Velocity
           </h3>
-          <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 2 }}>
-            Separates pending &quot;Under Review&quot; submissions from concluded decisions (Won ÷ [Won + Lost]) to prevent metric distortion.
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
+            Separates pending &quot;Under Review&quot; bids from concluded decisions (Won ÷ [Won + Lost]) for board-accurate reporting.
           </div>
         </div>
 
@@ -236,11 +255,11 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
             background: BRAND.lightBlueTint,
             color: BRAND.deepBlue,
             border: `1px solid ${BRAND.lightBlueBorder}`,
-            padding: '4px 10px',
+            padding: '4px 11px',
             borderRadius: 999,
           }}
         >
-          Governance Formula: Won ÷ Concluded Bids
+          Formula: Won ÷ Concluded Bids
         </span>
       </div>
 
@@ -248,25 +267,25 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
         className="crm-stagger-grid"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: 12,
+          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+          gap: 14,
         }}
       >
         <div
           style={{
             background: BRAND.orangeTint,
             border: `1px solid ${BRAND.orangeBorder}`,
-            borderRadius: 10,
-            padding: '12px 14px',
+            borderRadius: 12,
+            padding: '16px 18px',
           }}
         >
-          <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.orangeDark, textTransform: 'uppercase' }}>
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.orangeDark, textTransform: 'uppercase' }}>
             True Decided Win Rate
           </div>
-          <div style={{ fontSize: 22, fontWeight: 700, color: BRAND.orange, marginTop: 4, fontFamily: BRAND.fontHeading }}>
+          <div style={{ fontSize: 26, fontWeight: 700, color: BRAND.orange, marginTop: 6, fontFamily: BRAND.fontHeading }}>
             <AnimatedNumber value={stats.winRatePct} format={(v) => `${Math.round(v)}%`} />
           </div>
-          <div style={{ fontSize: 11, color: BRAND.deepBlue, marginTop: 3, fontWeight: 600 }}>
+          <div style={{ fontSize: 11.5, color: BRAND.deepBlue, marginTop: 4, fontWeight: 600 }}>
             {stats.won} Won vs. {stats.lost} Lost ({stats.concluded} concluded)
           </div>
         </div>
@@ -275,18 +294,18 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
           style={{
             background: BRAND.lightBlueTint,
             border: `1px solid ${BRAND.lightBlueBorder}`,
-            borderRadius: 10,
-            padding: '12px 14px',
+            borderRadius: 12,
+            padding: '16px 18px',
           }}
         >
-          <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlue, textTransform: 'uppercase' }}>
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.lightBlue, textTransform: 'uppercase' }}>
             Submitted / Under Review
           </div>
-          <div style={{ fontSize: 22, fontWeight: 700, color: BRAND.deepBlue, marginTop: 4, fontFamily: BRAND.fontHeading }}>
+          <div style={{ fontSize: 26, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
             <AnimatedNumber value={stats.underReview} />
           </div>
-          <div style={{ fontSize: 11, color: BRAND.textMuted, marginTop: 3 }}>
-            Excluded from win-rate denominator until client decision
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 4 }}>
+            Excluded from win-rate until client decision
           </div>
         </div>
 
@@ -294,17 +313,17 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
           style={{
             background: BRAND.canvas,
             border: `1px solid ${BRAND.border}`,
-            borderRadius: 10,
-            padding: '12px 14px',
+            borderRadius: 12,
+            padding: '16px 18px',
           }}
         >
-          <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.deepBlue, textTransform: 'uppercase' }}>
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.deepBlue, textTransform: 'uppercase' }}>
             Active TOR &amp; Drafting
           </div>
-          <div style={{ fontSize: 22, fontWeight: 700, color: BRAND.lightBlue, marginTop: 4, fontFamily: BRAND.fontHeading }}>
+          <div style={{ fontSize: 26, fontWeight: 700, color: BRAND.lightBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
             <AnimatedNumber value={stats.activePrep} />
           </div>
-          <div style={{ fontSize: 11, color: BRAND.textMuted, marginTop: 3 }}>
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 4 }}>
             Mandates currently in qualification &amp; proposal prep
           </div>
         </div>
@@ -313,19 +332,78 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
           style={{
             background: BRAND.canvas,
             border: `1px solid ${BRAND.border}`,
-            borderRadius: 10,
-            padding: '12px 14px',
+            borderRadius: 12,
+            padding: '16px 18px',
           }}
         >
-          <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.deepBlue, textTransform: 'uppercase' }}>
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.deepBlue, textTransform: 'uppercase' }}>
             Avg. Stage Dwell Time
           </div>
-          <div style={{ fontSize: 22, fontWeight: 700, color: BRAND.deepBlue, marginTop: 4, fontFamily: BRAND.fontHeading }}>
+          <div style={{ fontSize: 26, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
             <AnimatedNumber value={stats.avgDwell} format={(v) => `${Math.round(v)} Days`} />
           </div>
-          <div style={{ fontSize: 11, color: BRAND.textMuted, marginTop: 3 }}>
-            Average age across active open pipeline mandates
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 4 }}>
+            Average age across open pipeline mandates
           </div>
+        </div>
+      </div>
+
+      {/* Portfolio Composition Bar */}
+      <div style={{ paddingTop: 4 }}>
+        <div
+          style={{
+            height: 10,
+            width: '100%',
+            background: BRAND.deepBlueTint,
+            borderRadius: 999,
+            overflow: 'hidden',
+            display: 'flex',
+          }}
+        >
+          <div
+            className="crm-bar-grow-x"
+            title={`Signed Won: ${stats.won}`}
+            style={{ width: `${stats.wonShare}%`, background: BRAND.orange }}
+          />
+          <div
+            className="crm-bar-grow-x"
+            title={`Submitted / Under Review: ${stats.underReview}`}
+            style={{ width: `${stats.reviewShare}%`, background: BRAND.lightBlue, animationDelay: '80ms' }}
+          />
+          <div
+            className="crm-bar-grow-x"
+            title={`Active TOR & Drafting: ${stats.activePrep}`}
+            style={{ width: `${stats.prepShare}%`, background: BRAND.deepBlue, animationDelay: '160ms' }}
+          />
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            gap: 18,
+            flexWrap: 'wrap',
+            marginTop: 8,
+            fontSize: 11,
+            fontWeight: 700,
+            color: BRAND.deepBlue,
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ width: 9, height: 9, borderRadius: 2, background: BRAND.orange }} />
+            Signed Won ({stats.won})
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ width: 9, height: 9, borderRadius: 2, background: BRAND.lightBlue }} />
+            Submitted / Review ({stats.underReview})
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ width: 9, height: 9, borderRadius: 2, background: BRAND.deepBlue }} />
+            TOR &amp; Drafting ({stats.activePrep})
+          </span>
+          {stats.cancelled > 0 && (
+            <span style={{ color: BRAND.textMuted, fontWeight: 600 }}>
+              • {stats.cancelled} Cancelled excluded
+            </span>
+          )}
         </div>
       </div>
     </section>
