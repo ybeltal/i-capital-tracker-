@@ -1,7 +1,6 @@
 /**
  * THE i-CAPITAL AFRICA INSTITUTE — TRUE DECISION-BASED WIN RATE & STAGE VELOCITY
- * iCapGrid CRM • Strict 3-Color Brand Identity (#253E5E, #4A7DBC, #F78019).
- * Displayed cleanly inside the Executive Dashboard's Analytics Tab.
+ * iCapGrid CRM • Calm Light-Surface Executive Design.
  */
 
 import React, { useState, useEffect, useMemo } from 'react'
@@ -240,7 +239,7 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
         }}
       >
         <div>
-          <h3 style={{ margin: 0, fontSize: 16.5, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
             True Decision-Based Win Rate &amp; Stage Velocity
           </h3>
           <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
@@ -252,10 +251,10 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
           style={{
             fontSize: 10.5,
             fontWeight: 700,
-            background: BRAND.lightBlueTint,
-            color: BRAND.deepBlue,
-            border: `1px solid ${BRAND.lightBlueBorder}`,
-            padding: '4px 11px',
+            background: BRAND.canvas,
+            color: BRAND.textMuted,
+            border: `1px solid ${BRAND.border}`,
+            padding: '4px 10px',
             borderRadius: 999,
           }}
         >
@@ -273,35 +272,37 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
       >
         <div
           style={{
-            background: BRAND.orangeTint,
-            border: `1px solid ${BRAND.orangeBorder}`,
-            borderRadius: 12,
+            background: BRAND.canvas,
+            border: `1px solid ${BRAND.border}`,
+            borderRadius: 10,
             padding: '16px 18px',
           }}
         >
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.orangeDark, textTransform: 'uppercase' }}>
-            True Decided Win Rate
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, textTransform: 'uppercase' }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: BRAND.orange }} />
+            <span>True Decided Win Rate</span>
           </div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: BRAND.orange, marginTop: 6, fontFamily: BRAND.fontHeading }}>
+          <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
             <AnimatedNumber value={stats.winRatePct} format={(v) => `${Math.round(v)}%`} />
           </div>
-          <div style={{ fontSize: 11.5, color: BRAND.deepBlue, marginTop: 4, fontWeight: 600 }}>
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 4 }}>
             {stats.won} Won vs. {stats.lost} Lost ({stats.concluded} concluded)
           </div>
         </div>
 
         <div
           style={{
-            background: BRAND.lightBlueTint,
-            border: `1px solid ${BRAND.lightBlueBorder}`,
-            borderRadius: 12,
+            background: BRAND.canvas,
+            border: `1px solid ${BRAND.border}`,
+            borderRadius: 10,
             padding: '16px 18px',
           }}
         >
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.lightBlue, textTransform: 'uppercase' }}>
-            Submitted / Under Review
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, textTransform: 'uppercase' }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: BRAND.lightBlue }} />
+            <span>Submitted / Under Review</span>
           </div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
+          <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
             <AnimatedNumber value={stats.underReview} />
           </div>
           <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 4 }}>
@@ -313,14 +314,15 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
           style={{
             background: BRAND.canvas,
             border: `1px solid ${BRAND.border}`,
-            borderRadius: 12,
+            borderRadius: 10,
             padding: '16px 18px',
           }}
         >
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.deepBlue, textTransform: 'uppercase' }}>
-            Active TOR &amp; Drafting
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, textTransform: 'uppercase' }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: BRAND.deepBlue }} />
+            <span>Active TOR &amp; Drafting</span>
           </div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: BRAND.lightBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
+          <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
             <AnimatedNumber value={stats.activePrep} />
           </div>
           <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 4 }}>
@@ -332,14 +334,14 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
           style={{
             background: BRAND.canvas,
             border: `1px solid ${BRAND.border}`,
-            borderRadius: 12,
+            borderRadius: 10,
             padding: '16px 18px',
           }}
         >
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.deepBlue, textTransform: 'uppercase' }}>
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, textTransform: 'uppercase' }}>
             Avg. Stage Dwell Time
           </div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
+          <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
             <AnimatedNumber value={stats.avgDwell} format={(v) => `${Math.round(v)} Days`} />
           </div>
           <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 4 }}>
@@ -348,13 +350,13 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
         </div>
       </div>
 
-      {/* Portfolio Composition Bar */}
+      {/* Slender Composition Bar */}
       <div style={{ paddingTop: 4 }}>
         <div
           style={{
-            height: 10,
+            height: 7,
             width: '100%',
-            background: BRAND.deepBlueTint,
+            background: BRAND.surfaceSubtle,
             borderRadius: 999,
             overflow: 'hidden',
             display: 'flex',
@@ -383,26 +385,24 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
             flexWrap: 'wrap',
             marginTop: 8,
             fontSize: 11,
-            fontWeight: 700,
-            color: BRAND.deepBlue,
+            fontWeight: 600,
+            color: BRAND.textMuted,
           }}
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ width: 9, height: 9, borderRadius: 2, background: BRAND.orange }} />
+            <span style={{ width: 8, height: 8, borderRadius: 2, background: BRAND.orange }} />
             Signed Won ({stats.won})
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ width: 9, height: 9, borderRadius: 2, background: BRAND.lightBlue }} />
+            <span style={{ width: 8, height: 8, borderRadius: 2, background: BRAND.lightBlue }} />
             Submitted / Review ({stats.underReview})
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ width: 9, height: 9, borderRadius: 2, background: BRAND.deepBlue }} />
+            <span style={{ width: 8, height: 8, borderRadius: 2, background: BRAND.deepBlue }} />
             TOR &amp; Drafting ({stats.activePrep})
           </span>
           {stats.cancelled > 0 && (
-            <span style={{ color: BRAND.textMuted, fontWeight: 600 }}>
-              • {stats.cancelled} Cancelled excluded
-            </span>
+            <span>• {stats.cancelled} Cancelled excluded</span>
           )}
         </div>
       </div>

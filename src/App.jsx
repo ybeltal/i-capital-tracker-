@@ -58,7 +58,6 @@ export default function App() {
   const [refreshVersion, setRefreshVersion] = useState(0)
   const [globalToast, setGlobalToast] = useState('')
 
-  // Compact Header Dropdowns
   const [showQuickCreate, setShowQuickCreate] = useState(false)
   const [showAccountMenu, setShowAccountMenu] = useState(false)
   const quickCreateRef = useRef(null)
@@ -94,7 +93,6 @@ export default function App() {
     setTimeout(() => setGlobalToast(''), 4500)
   }
 
-  // Close header dropdowns cleanly on outside click or Escape
   useEffect(() => {
     function handleOutsideClick(e) {
       if (quickCreateRef.current && !quickCreateRef.current.contains(e.target)) {
@@ -251,23 +249,31 @@ export default function App() {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: BRAND.deepBlue,
-          color: BRAND.lightBlueTint,
+          backgroundColor: BRAND.canvas,
+          color: BRAND.deepBlue,
           fontFamily: BRAND.fontBody,
         }}
       >
-        <div style={{ fontSize: 32, marginBottom: 12, color: BRAND.orange }}>⚡</div>
-        <div style={{ fontSize: 18, fontWeight: 700, color: BRAND.white, fontFamily: BRAND.fontHeading }}>
-          iCapGrid CRM • THE i-CAPITAL AFRICA INSTITUTE
+        <div
+          style={{
+            width: 10,
+            height: 10,
+            borderRadius: '50%',
+            background: BRAND.orange,
+            marginBottom: 14,
+          }}
+        />
+        <div style={{ fontSize: 18, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+          iCapGrid CRM
         </div>
-        <div style={{ fontSize: 12, marginTop: 4, color: BRAND.lightBlueBorder }}>
+        <div style={{ fontSize: 12, marginTop: 4, color: BRAND.textMuted }}>
           Authenticating institutional session…
         </div>
       </div>
     )
   }
 
-  // Dual-Panel Horizontal Login Gateway (Preserved)
+  // Dual-Panel Horizontal Login Gateway (Refined & Restrained)
   if (!session) {
     return (
       <div
@@ -276,8 +282,7 @@ export default function App() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: BRAND.deepBlueDark,
-          backgroundImage: `radial-gradient(ellipse at 50% 20%, ${BRAND.deepBlue} 0%, ${BRAND.deepBlueDark} 100%)`,
+          backgroundColor: BRAND.canvas,
           padding: 16,
           fontFamily: BRAND.fontBody,
         }}
@@ -286,21 +291,21 @@ export default function App() {
           className="crm-modal-card"
           style={{
             width: '100%',
-            maxWidth: 960,
+            maxWidth: 940,
             background: BRAND.white,
-            borderRadius: 18,
+            borderRadius: 16,
             overflow: 'hidden',
             display: 'flex',
             flexWrap: 'wrap',
-            boxShadow: '0 25px 50px -12px rgba(26, 45, 69, 0.65)',
-            borderTop: `4px solid ${BRAND.orange}`,
+            border: `1px solid ${BRAND.border}`,
+            boxShadow: '0 20px 48px rgba(37, 62, 94, 0.10)',
           }}
         >
           {/* Left Column */}
           <div
             style={{
-              flex: '1 1 420px',
-              background: `linear-gradient(155deg, ${BRAND.deepBlue} 0%, ${BRAND.deepBlueDark} 100%)`,
+              flex: '1 1 410px',
+              background: BRAND.deepBlue,
               color: BRAND.white,
               padding: '42px 38px',
               display: 'flex',
@@ -309,7 +314,7 @@ export default function App() {
             }}
           >
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 26, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 28, flexWrap: 'wrap' }}>
                 <div
                   style={{
                     background: BRAND.white,
@@ -327,7 +332,7 @@ export default function App() {
                       e.target.style.display = 'none'
                       e.target.parentNode.innerText = 'The i-Capital'
                     }}
-                    style={{ height: 32, width: 64, objectFit: 'contain' }}
+                    style={{ height: 30, width: 60, objectFit: 'contain' }}
                   />
                   <span style={{ fontSize: 8.5, color: BRAND.deepBlue, fontWeight: 700, letterSpacing: '0.4px' }}>
                     ... transforming people ...
@@ -336,63 +341,67 @@ export default function App() {
                 <span
                   style={{
                     fontSize: 10,
-                    fontWeight: 800,
+                    fontWeight: 700,
                     letterSpacing: '0.5px',
-                    background: 'rgba(247, 128, 25, 0.16)',
-                    color: BRAND.orange,
+                    background: 'rgba(255, 255, 255, 0.08)',
+                    color: BRAND.lightBlueBorder,
                     padding: '4px 10px',
-                    borderRadius: 12,
-                    border: `1px solid ${BRAND.orange}`,
+                    borderRadius: 999,
+                    border: '1px solid rgba(255, 255, 255, 0.14)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
                   }}
                 >
-                  • iCapGrid GOVERNANCE GATEWAY
+                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: BRAND.orange }} />
+                  iCapGrid Gateway
                 </span>
               </div>
 
-              <h2 style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.25, margin: '0 0 10px 0', fontFamily: BRAND.fontHeading }}>
-                iCapGrid CRM — The i-Capital Africa Institute
+              <h2 style={{ fontSize: 25, fontWeight: 700, lineHeight: 1.25, margin: '0 0 10px 0', fontFamily: BRAND.fontHeading }}>
+                iCapGrid CRM
               </h2>
-              <p style={{ fontSize: 13, color: BRAND.lightBlueTint, lineHeight: 1.55, margin: '0 0 28px 0' }}>
-                Multi-SBU commercial pipeline tracking, post-win project delivery governance, and SMEAL reporting for The Firm (icapitalafrica.org).
+              <p style={{ fontSize: 13, color: '#CBD5E1', lineHeight: 1.6, margin: '0 0 28px 0' }}>
+                Unified commercial pipeline, post-win project delivery governance, and consortium intelligence for The i-Capital Africa Institute.
               </p>
 
-              <div className="crm-stagger-grid" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div className="crm-stagger-grid" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                  <div style={{ background: 'rgba(74, 125, 188, 0.25)', border: `1px solid ${BRAND.lightBlue}`, padding: 8, borderRadius: 8, fontSize: 16 }}>🏛️</div>
+                  <div style={{ background: 'rgba(255,255,255,0.08)', padding: 8, borderRadius: 8, fontSize: 15 }}>🏛️</div>
                   <div>
                     <div style={{ fontSize: 13, fontWeight: 700, color: BRAND.white, fontFamily: BRAND.fontHeading }}>4 Strategic Business Units</div>
-                    <div style={{ fontSize: 11.5, color: BRAND.lightBlueBorder }}>INST • IIP • DAS • CBS</div>
+                    <div style={{ fontSize: 11.5, color: '#CBD5E1' }}>INST • IIP • DAS • CBS</div>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                  <div style={{ background: 'rgba(74, 125, 188, 0.25)', border: `1px solid ${BRAND.lightBlue}`, padding: 8, borderRadius: 8, fontSize: 16 }}>✨</div>
+                  <div style={{ background: 'rgba(255,255,255,0.08)', padding: 8, borderRadius: 8, fontSize: 15 }}>✨</div>
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: BRAND.white, fontFamily: BRAND.fontHeading }}>Gemini Multimodal Document Engine</div>
-                    <div style={{ fontSize: 11.5, color: BRAND.lightBlueBorder }}>Automated PDF/Word TOR &amp; RFP Extraction</div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: BRAND.white, fontFamily: BRAND.fontHeading }}>Multimodal TOR &amp; RFP Parser</div>
+                    <div style={{ fontSize: 11.5, color: '#CBD5E1' }}>Automated PDF &amp; Word extraction into pipeline</div>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                  <div style={{ background: 'rgba(247, 128, 25, 0.22)', border: `1px solid ${BRAND.orange}`, padding: 8, borderRadius: 8, fontSize: 16 }}>📈</div>
+                  <div style={{ background: 'rgba(255,255,255,0.08)', padding: 8, borderRadius: 8, fontSize: 15 }}>📈</div>
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: BRAND.white, fontFamily: BRAND.fontHeading }}>ETB 256.6M Target Realization</div>
-                    <div style={{ fontSize: 11.5, color: BRAND.lightBlueBorder }}>3× Pipeline Coverage, SMEAL Sign-Off &amp; Audit Governance</div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: BRAND.white, fontFamily: BRAND.fontHeading }}>SMEAL Governance &amp; Realization</div>
+                    <div style={{ fontSize: 11.5, color: '#CBD5E1' }}>3× pipeline coverage and verified contract sign-off</div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 36, borderTop: '1px solid rgba(74, 125, 188, 0.35)', paddingTop: 18 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 36, borderTop: '1px solid rgba(255, 255, 255, 0.14)', paddingTop: 18 }}>
               <div
                 style={{
-                  width: 34,
-                  height: 34,
+                  width: 32,
+                  height: 32,
                   borderRadius: '50%',
-                  background: BRAND.orange,
+                  background: 'rgba(255, 255, 255, 0.14)',
                   color: BRAND.white,
-                  fontWeight: 800,
-                  fontSize: 12,
+                  fontWeight: 700,
+                  fontSize: 11.5,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -401,9 +410,9 @@ export default function App() {
               >
                 YS
               </div>
-              <div style={{ fontSize: 11, color: BRAND.lightBlueBorder }}>
+              <div style={{ fontSize: 11, color: '#CBD5E1' }}>
                 <div style={{ color: BRAND.white, fontWeight: 700 }}>Developed by Ybeltal Semagn</div>
-                <div>The i-Capital Africa Institute • Addis Ababa, Ethiopia</div>
+                <div>The i-Capital Africa Institute • icapitalafrica.org</div>
               </div>
             </div>
           </div>
@@ -419,7 +428,7 @@ export default function App() {
               backgroundColor: BRAND.white,
             }}
           >
-            <h3 style={{ margin: '0 0 4px 0', fontSize: 24, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+            <h3 style={{ margin: '0 0 4px 0', fontSize: 23, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
               Sign In
             </h3>
             <p style={{ margin: '0 0 20px 0', fontSize: 12, color: BRAND.textMuted }}>
@@ -431,10 +440,10 @@ export default function App() {
                 role="alert"
                 style={{
                   background: BRAND.orangeTint,
-                  border: `1px solid ${BRAND.orange}`,
+                  border: `1px solid ${BRAND.orangeBorder}`,
                   color: BRAND.deepBlue,
                   padding: '10px 12px',
-                  borderRadius: 6,
+                  borderRadius: 8,
                   fontSize: 11.5,
                   fontWeight: 700,
                   marginBottom: 16,
@@ -443,7 +452,7 @@ export default function App() {
                   gap: 8,
                 }}
               >
-                <span style={{ color: BRAND.orange }}>⚠️</span>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: BRAND.orange, flexShrink: 0 }} />
                 <span>{loginError}</span>
               </div>
             )}
@@ -451,12 +460,13 @@ export default function App() {
             <button
               type="button"
               onClick={handleGoogleLogin}
+              className="crm-btn-secondary"
               style={{
                 width: '100%',
                 padding: '10px 14px',
                 borderRadius: 8,
-                border: `1px solid ${BRAND.lightBlueBorder}`,
-                background: BRAND.lightBlueTint,
+                border: `1px solid ${BRAND.border}`,
+                background: BRAND.white,
                 color: BRAND.deepBlue,
                 fontWeight: 700,
                 fontSize: 12.5,
@@ -474,7 +484,7 @@ export default function App() {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '6px 0 16px 0' }}>
               <div style={{ flex: 1, height: 1, background: BRAND.border }} />
-              <span style={{ fontSize: 10, fontWeight: 800, color: BRAND.textMuted }}>OR SIGN IN WITH EMAIL</span>
+              <span style={{ fontSize: 10, fontWeight: 700, color: BRAND.textMuted }}>OR SIGN IN WITH EMAIL</span>
               <div style={{ flex: 1, height: 1, background: BRAND.border }} />
             </div>
 
@@ -492,7 +502,7 @@ export default function App() {
                   style={{
                     width: '100%',
                     padding: '10px 12px',
-                    borderRadius: 6,
+                    borderRadius: 8,
                     border: `1px solid ${BRAND.border}`,
                     fontSize: 13,
                     color: BRAND.deepBlue,
@@ -513,7 +523,7 @@ export default function App() {
                   style={{
                     width: '100%',
                     padding: '10px 12px',
-                    borderRadius: 6,
+                    borderRadius: 8,
                     border: `1px solid ${BRAND.border}`,
                     fontSize: 13,
                     color: BRAND.deepBlue,
@@ -527,7 +537,7 @@ export default function App() {
                 style={{
                   marginTop: 6,
                   padding: '11px',
-                  borderRadius: 6,
+                  borderRadius: 8,
                   border: 'none',
                   background: BRAND.deepBlue,
                   color: BRAND.white,
@@ -547,7 +557,7 @@ export default function App() {
     )
   }
 
-  // Authenticated Platform — Clean Executive Shell
+  // Authenticated Platform — Calm Light-Surface Executive Workspace
   return (
     <div
       style={{
@@ -559,15 +569,15 @@ export default function App() {
       }}
     >
       {/* ========================================================= */}
-      {/* 1. VERTICAL LEFT SIDEBAR (DEEP BLUE, QUIET UTILITIES)     */}
+      {/* 1. AIRY LIGHT LEFT SIDEBAR (ZERO HEAVY COLOR BLOCKS)      */}
       {/* ========================================================= */}
       <aside
         style={{
-          width: sidebarCollapsed ? 74 : 248,
+          width: sidebarCollapsed ? 72 : 246,
           flexShrink: 0,
-          background: `linear-gradient(180deg, ${BRAND.deepBlueDark} 0%, ${BRAND.deepBlue} 100%)`,
-          color: BRAND.white,
-          borderRight: `2px solid rgba(247, 128, 25, 0.7)`,
+          background: BRAND.white,
+          color: BRAND.deepBlue,
+          borderRight: `1px solid ${BRAND.border}`,
           position: 'sticky',
           top: 0,
           height: '100vh',
@@ -583,8 +593,8 @@ export default function App() {
           {/* Top Brand Block */}
           <div
             style={{
-              padding: sidebarCollapsed ? '14px 10px' : '15px 15px 13px 15px',
-              borderBottom: '1px solid rgba(74, 125, 188, 0.24)',
+              padding: sidebarCollapsed ? '14px 10px' : '14px 14px 12px 16px',
+              borderBottom: `1px solid ${BRAND.border}`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: sidebarCollapsed ? 'center' : 'space-between',
@@ -593,32 +603,21 @@ export default function App() {
           >
             {!sidebarCollapsed && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                <div
-                  style={{
-                    background: BRAND.white,
-                    padding: '3px 7px',
-                    borderRadius: 5,
-                    display: 'flex',
-                    alignItems: 'center',
-                    flexShrink: 0,
+                <img
+                  src="/logo.png"
+                  alt="The i-Capital Africa Institute"
+                  onError={(e) => {
+                    e.target.style.display = 'none'
                   }}
-                >
-                  <img
-                    src="/logo.png"
-                    alt="The i-Capital Africa Institute"
-                    onError={(e) => {
-                      e.target.style.display = 'none'
-                      e.target.parentNode.innerText = 'i-C'
-                    }}
-                    style={{ height: 22, width: 44, objectFit: 'contain' }}
-                  />
-                </div>
+                  style={{ height: 22, width: 44, objectFit: 'contain', flexShrink: 0 }}
+                />
                 <div style={{ minWidth: 0 }}>
                   <div
                     style={{
                       fontSize: 14,
                       fontWeight: 700,
-                      letterSpacing: '0.4px',
+                      letterSpacing: '0.2px',
+                      color: BRAND.deepBlue,
                       fontFamily: BRAND.fontHeading,
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
@@ -627,7 +626,7 @@ export default function App() {
                   >
                     iCapGrid CRM
                   </div>
-                  <div style={{ fontSize: 9.5, color: BRAND.lightBlueBorder }}>
+                  <div style={{ fontSize: 9.5, color: BRAND.textMuted }}>
                     icapitalafrica.org
                   </div>
                 </div>
@@ -636,15 +635,16 @@ export default function App() {
 
             <button
               type="button"
+              className="crm-btn-secondary"
               onClick={() => setSidebarCollapsed((c) => !c)}
               title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               style={{
-                background: 'rgba(74, 125, 188, 0.2)',
-                border: '1px solid rgba(74, 125, 188, 0.45)',
+                background: BRAND.canvas,
+                border: `1px solid ${BRAND.border}`,
                 borderRadius: 6,
                 width: 28,
                 height: 28,
-                color: BRAND.white,
+                color: BRAND.textMuted,
                 fontSize: 12,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -658,39 +658,50 @@ export default function App() {
             </button>
           </div>
 
-          {/* Subtle Role Pill */}
+          {/* Quiet Role Indicator */}
           {!sidebarCollapsed && (
-            <div style={{ padding: '10px 15px 4px 15px' }}>
+            <div style={{ padding: '12px 16px 4px 16px' }}>
               <span
                 style={{
-                  display: 'inline-block',
-                  fontSize: 9.5,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 10,
                   fontWeight: 700,
                   textTransform: 'uppercase',
                   background: activeRoleConfig.badgeBg,
                   color: activeRoleConfig.badgeText,
                   border: activeRoleConfig.badgeBorder,
-                  padding: '2px 8px',
-                  borderRadius: 4,
-                  letterSpacing: '0.4px',
+                  padding: '3px 9px',
+                  borderRadius: 6,
+                  letterSpacing: '0.35px',
                 }}
               >
+                <span
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: '50%',
+                    background: activeRoleConfig.dotColor || BRAND.lightBlue,
+                  }}
+                />
                 {activeRoleConfig.label}
               </span>
             </div>
           )}
 
-          {/* Vertical Navigation Tabs with Liquid Clip-Path Pill */}
+          {/* Vertical Navigation with Soft Tinted Liquid Pill */}
           <nav
             ref={sidebarMotion.containerRef}
             style={{
               position: 'relative',
-              padding: '8px 8px 10px 8px',
+              padding: '10px 10px 10px 10px',
               display: 'flex',
               flexDirection: 'column',
-              gap: 3,
+              gap: 2,
             }}
           >
+            {/* Whisper-quiet Light Blue Tint Pill + 3px Deep Blue Left Edge */}
             <div
               ref={sidebarMotion.indicatorRef}
               aria-hidden="true"
@@ -698,7 +709,7 @@ export default function App() {
                 position: 'absolute',
                 inset: 0,
                 opacity: 0,
-                background: `linear-gradient(90deg, ${BRAND.orange} 0px, ${BRAND.orange} 10px, ${BRAND.lightBlue} 10px, ${BRAND.lightBlue} 100%)`,
+                background: `linear-gradient(90deg, ${BRAND.deepBlue} 0px, ${BRAND.deepBlue} 3px, ${BRAND.lightBlueTint} 3px, ${BRAND.lightBlueTint} 100%)`,
                 pointerEvents: 'none',
                 zIndex: 0,
                 willChange: 'clip-path',
@@ -708,18 +719,17 @@ export default function App() {
             {!sidebarCollapsed && (
               <div
                 style={{
-                  fontSize: 9,
+                  fontSize: 9.5,
                   fontWeight: 700,
-                  letterSpacing: '0.85px',
-                  color: BRAND.lightBlueBorder,
-                  padding: '2px 10px 5px 10px',
+                  letterSpacing: '0.8px',
+                  color: BRAND.textMuted,
+                  padding: '2px 10px 6px 10px',
                   textTransform: 'uppercase',
                   position: 'relative',
                   zIndex: 1,
-                  opacity: 0.85,
                 }}
               >
-                Workspace Modules
+                Workspace
               </div>
             )}
 
@@ -732,15 +742,16 @@ export default function App() {
                   key={tab.id}
                   ref={sidebarMotion.registerItem(tab.id)}
                   type="button"
+                  className="crm-nav-item"
                   title={sidebarCollapsed ? tab.label : undefined}
                   onClick={() => setActiveTab(tab.id)}
                   style={{
                     width: '100%',
-                    padding: sidebarCollapsed ? '10px 0' : '9px 12px 9px 14px',
+                    padding: sidebarCollapsed ? '10px 0' : '9px 10px 9px 12px',
                     border: 'none',
                     borderRadius: 8,
                     background: 'transparent',
-                    color: isActive ? BRAND.white : BRAND.lightBlueTint,
+                    color: isActive ? BRAND.deepBlue : BRAND.textMuted,
                     fontWeight: isActive ? 700 : 600,
                     fontSize: 12.5,
                     cursor: 'pointer',
@@ -754,7 +765,9 @@ export default function App() {
                   }}
                 >
                   <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                    <span style={{ fontSize: 14.5, flexShrink: 0 }}>{tab.icon}</span>
+                    <span style={{ fontSize: 14, flexShrink: 0, opacity: isActive ? 1 : 0.78 }}>
+                      {tab.icon}
+                    </span>
                     {!sidebarCollapsed && (
                       <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {tab.label}
@@ -785,15 +798,15 @@ export default function App() {
             })}
           </nav>
 
-          {/* Compact SBU Quick Filter Widget (Expanded Only) */}
+          {/* Calm SBU Quick Filter (Expanded Only) */}
           {!sidebarCollapsed && (
             <div
               style={{
-                margin: '4px 12px 12px 12px',
+                margin: '6px 12px 12px 12px',
                 padding: '10px 11px',
                 borderRadius: 10,
-                background: 'rgba(26, 45, 69, 0.48)',
-                border: '1px solid rgba(74, 125, 188, 0.28)',
+                background: BRAND.canvas,
+                border: `1px solid ${BRAND.border}`,
               }}
             >
               <div
@@ -801,15 +814,15 @@ export default function App() {
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  fontSize: 9,
+                  fontSize: 9.5,
                   fontWeight: 700,
-                  letterSpacing: '0.75px',
-                  color: BRAND.lightBlueBorder,
+                  letterSpacing: '0.7px',
+                  color: BRAND.textMuted,
                   textTransform: 'uppercase',
                   marginBottom: 8,
                 }}
               >
-                <span>SBU Quick Filter</span>
+                <span>SBU Filter</span>
                 {selectedSbu !== 'ALL' && (
                   <button
                     type="button"
@@ -817,8 +830,8 @@ export default function App() {
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: BRAND.orange,
-                      fontSize: 9.5,
+                      color: BRAND.lightBlue,
+                      fontSize: 10,
                       fontWeight: 700,
                       cursor: 'pointer',
                       padding: 0,
@@ -844,10 +857,10 @@ export default function App() {
                         padding: '4px 8px',
                         borderRadius: 6,
                         border: active
-                          ? `1px solid ${BRAND.orange}`
-                          : '1px solid rgba(74, 125, 188, 0.3)',
-                        background: active ? BRAND.orange : 'rgba(74, 125, 188, 0.12)',
-                        color: BRAND.white,
+                          ? `1px solid ${BRAND.deepBlue}`
+                          : `1px solid ${BRAND.border}`,
+                        background: active ? BRAND.deepBlue : BRAND.white,
+                        color: active ? BRAND.white : BRAND.textMuted,
                         fontSize: 10.5,
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -865,8 +878,8 @@ export default function App() {
         {/* Quiet Bottom Governance & Help Links + Developer Credit */}
         <div
           style={{
-            padding: sidebarCollapsed ? '10px 8px' : '10px 12px 12px 12px',
-            borderTop: '1px solid rgba(74, 125, 188, 0.22)',
+            padding: sidebarCollapsed ? '10px 8px' : '10px 10px 12px 10px',
+            borderTop: `1px solid ${BRAND.border}`,
             display: 'flex',
             flexDirection: 'column',
             gap: 2,
@@ -875,16 +888,15 @@ export default function App() {
           {!sidebarCollapsed && (
             <div
               style={{
-                fontSize: 9,
+                fontSize: 9.5,
                 fontWeight: 700,
-                letterSpacing: '0.8px',
-                color: BRAND.lightBlueBorder,
-                padding: '0 8px 4px 8px',
+                letterSpacing: '0.75px',
+                color: BRAND.textMuted,
+                padding: '0 10px 4px 10px',
                 textTransform: 'uppercase',
-                opacity: 0.75,
               }}
             >
-              Governance &amp; Help
+              Resources
             </div>
           )}
 
@@ -895,9 +907,9 @@ export default function App() {
             onClick={() => setShowTour(true)}
             style={{
               width: '100%',
-              padding: sidebarCollapsed ? '8px 0' : '7px 9px',
+              padding: sidebarCollapsed ? '8px 0' : '7px 10px',
               backgroundColor: 'transparent',
-              color: BRAND.lightBlueTint,
+              color: BRAND.textMuted,
               border: 'none',
               borderRadius: 7,
               cursor: 'pointer',
@@ -909,7 +921,7 @@ export default function App() {
               gap: 9,
             }}
           >
-            <span style={{ opacity: 0.9 }}>⚡</span>
+            <span>⚡</span>
             {!sidebarCollapsed && <span>Take 60s Tour</span>}
           </button>
 
@@ -920,9 +932,9 @@ export default function App() {
             onClick={() => setShowUserGuide(true)}
             style={{
               width: '100%',
-              padding: sidebarCollapsed ? '8px 0' : '7px 9px',
+              padding: sidebarCollapsed ? '8px 0' : '7px 10px',
               backgroundColor: 'transparent',
-              color: BRAND.lightBlueTint,
+              color: BRAND.textMuted,
               border: 'none',
               borderRadius: 7,
               cursor: 'pointer',
@@ -934,7 +946,7 @@ export default function App() {
               gap: 9,
             }}
           >
-            <span style={{ opacity: 0.9 }}>📘</span>
+            <span>📘</span>
             {!sidebarCollapsed && <span>User Manual &amp; SOP</span>}
           </button>
 
@@ -946,9 +958,9 @@ export default function App() {
               onClick={() => setShowRoleManager(true)}
               style={{
                 width: '100%',
-                padding: sidebarCollapsed ? '8px 0' : '7px 9px',
+                padding: sidebarCollapsed ? '8px 0' : '7px 10px',
                 backgroundColor: 'transparent',
-                color: BRAND.orangeBorder,
+                color: BRAND.deepBlue,
                 border: 'none',
                 borderRadius: 7,
                 cursor: 'pointer',
@@ -970,10 +982,9 @@ export default function App() {
               style={{
                 marginTop: 6,
                 paddingTop: 8,
-                borderTop: '1px solid rgba(74, 125, 188, 0.18)',
+                borderTop: `1px solid ${BRAND.border}`,
                 fontSize: 10,
-                color: BRAND.lightBlueBorder,
-                opacity: 0.78,
+                color: BRAND.textMuted,
                 textAlign: 'center',
               }}
             >
@@ -984,14 +995,14 @@ export default function App() {
       </aside>
 
       {/* ========================================================= */}
-      {/* 2. RIGHT WORKSPACE COLUMN (SINGLE CONSOLIDATED HEADER)    */}
+      {/* 2. RIGHT WORKSPACE COLUMN (CALM SINGLE HEADER + CONTENT)  */}
       {/* ========================================================= */}
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <header
           style={{
             background: BRAND.white,
             color: BRAND.deepBlue,
-            padding: '10px 26px',
+            padding: '10px 28px',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -1001,16 +1012,15 @@ export default function App() {
             position: 'sticky',
             top: 0,
             zIndex: 40,
-            boxShadow: '0 1px 4px rgba(37, 62, 94, 0.04)',
           }}
         >
           {/* Left: Module Title + Subtle Greeting */}
           <div key={activeTab} className="crm-page-enter" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 17 }}>{activeTabMeta.icon}</span>
+              <span style={{ fontSize: 16 }}>{activeTabMeta.icon}</span>
               <span
                 style={{
-                  fontSize: 17,
+                  fontSize: 16.5,
                   fontWeight: 700,
                   fontFamily: BRAND.fontHeading,
                   color: BRAND.deepBlue,
@@ -1020,14 +1030,7 @@ export default function App() {
               </span>
             </div>
 
-            <span
-              style={{
-                height: 16,
-                width: 1,
-                background: BRAND.border,
-                display: 'inline-block',
-              }}
-            />
+            <span style={{ height: 15, width: 1, background: BRAND.border, display: 'inline-block' }} />
 
             <span style={{ fontSize: 12, color: BRAND.textMuted, fontWeight: 600 }}>
               Welcome back, <strong style={{ color: BRAND.deepBlue }}>{displayName}</strong>
@@ -1038,28 +1041,33 @@ export default function App() {
                 style={{
                   fontSize: 10.5,
                   fontWeight: 700,
-                  background: BRAND.orangeTint,
-                  color: BRAND.orangeDark,
-                  border: `1px solid ${BRAND.orangeBorder}`,
+                  background: BRAND.canvas,
+                  color: BRAND.deepBlue,
+                  border: `1px solid ${BRAND.border}`,
                   padding: '2px 8px',
                   borderRadius: 999,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
                 }}
               >
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: BRAND.orange }} />
                 Previewing: {activeRoleConfig.label}
               </span>
             )}
           </div>
 
-          {/* Right: AI Parser + Quick Create Dropdown + Notifications + Account Menu */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
+          {/* Right: Subtle AI Parser + Deep Blue Quick Create + Calm Bell + Account Menu */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <button
               type="button"
+              className="crm-btn-secondary"
               onClick={() => setShowAiParserModal(true)}
               style={{
                 padding: '7px 12px',
-                background: BRAND.lightBlueTint,
+                background: BRAND.white,
                 color: BRAND.deepBlue,
-                border: `1px solid ${BRAND.lightBlueBorder}`,
+                border: `1px solid ${BRAND.border}`,
                 borderRadius: 8,
                 fontSize: 11.5,
                 fontWeight: 700,
@@ -1073,7 +1081,7 @@ export default function App() {
               <span>AI Parser</span>
             </button>
 
-            {/* + Quick Create Dropdown */}
+            {/* Primary CTA in Authoritative Deep Blue (Calm, Non-Distracting) */}
             <div ref={quickCreateRef} style={{ position: 'relative' }}>
               <button
                 type="button"
@@ -1083,21 +1091,20 @@ export default function App() {
                 }}
                 style={{
                   padding: '7px 14px',
-                  background: BRAND.orange,
+                  background: BRAND.deepBlue,
                   color: BRAND.white,
                   border: 'none',
                   borderRadius: 8,
-                  fontSize: 12,
+                  fontSize: 11.5,
                   fontWeight: 700,
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
-                  boxShadow: '0 3px 10px rgba(247, 128, 25, 0.25)',
                 }}
               >
                 <span>+ Quick Create</span>
-                <span style={{ fontSize: 10, opacity: 0.9 }}>▾</span>
+                <span style={{ fontSize: 10, opacity: 0.85 }}>▾</span>
               </button>
 
               {showQuickCreate && (
@@ -1111,7 +1118,7 @@ export default function App() {
                     background: BRAND.white,
                     border: `1px solid ${BRAND.border}`,
                     borderRadius: 10,
-                    boxShadow: '0 14px 32px rgba(26, 45, 69, 0.16)',
+                    boxShadow: '0 12px 28px rgba(37, 62, 94, 0.12)',
                     padding: 6,
                     zIndex: 200,
                   }}
@@ -1176,12 +1183,13 @@ export default function App() {
               )}
             </div>
 
-            {/* Notification Bell inside Deep Blue Pill for Contrast */}
+            {/* Clean Neutral Notification Bell Container */}
             <div
               style={{
-                background: BRAND.deepBlue,
+                background: BRAND.canvas,
+                border: `1px solid ${BRAND.border}`,
                 borderRadius: 8,
-                padding: '2px 4px',
+                padding: '1px 4px',
                 display: 'flex',
                 alignItems: 'center',
               }}
@@ -1198,17 +1206,18 @@ export default function App() {
               />
             </div>
 
-            {/* Compact Account Menu (Role Switcher + Scope + Sign Out) */}
+            {/* Compact Account Menu */}
             <div ref={accountMenuRef} style={{ position: 'relative' }}>
               <button
                 type="button"
+                className="crm-btn-secondary"
                 onClick={() => {
                   setShowAccountMenu((v) => !v)
                   setShowQuickCreate(false)
                 }}
                 style={{
                   padding: '4px 10px 4px 5px',
-                  background: BRAND.canvas,
+                  background: BRAND.white,
                   border: `1px solid ${BRAND.border}`,
                   borderRadius: 999,
                   display: 'flex',
@@ -1220,12 +1229,13 @@ export default function App() {
               >
                 <span
                   style={{
-                    width: 26,
-                    height: 26,
+                    width: 25,
+                    height: 25,
                     borderRadius: '50%',
-                    background: BRAND.deepBlue,
-                    color: BRAND.white,
-                    fontSize: 10.5,
+                    background: BRAND.lightBlueTint,
+                    border: `1px solid ${BRAND.lightBlueBorder}`,
+                    color: BRAND.deepBlue,
+                    fontSize: 10,
                     fontWeight: 700,
                     display: 'flex',
                     alignItems: 'center',
@@ -1248,11 +1258,11 @@ export default function App() {
                     position: 'absolute',
                     right: 0,
                     top: 'calc(100% + 6px)',
-                    width: 250,
+                    width: 248,
                     background: BRAND.white,
                     border: `1px solid ${BRAND.border}`,
                     borderRadius: 12,
-                    boxShadow: '0 16px 36px rgba(26, 45, 69, 0.16)',
+                    boxShadow: '0 14px 32px rgba(37, 62, 94, 0.12)',
                     padding: 12,
                     zIndex: 200,
                     display: 'flex',
@@ -1314,6 +1324,7 @@ export default function App() {
 
                   <button
                     type="button"
+                    className="crm-btn-secondary"
                     onClick={handleSignOut}
                     style={{
                       width: '100%',
@@ -1335,14 +1346,14 @@ export default function App() {
           </div>
         </header>
 
-        {/* SMEAL LIVE ACTION BANNER (Shown Only When Pending Approvals Exist) */}
+        {/* Quiet SMEAL Action Strip (Shown Only When Pending Approvals Exist) */}
         {notifCounts.smealReview > 0 && activeRoleConfig.canApproveSmeal && activeTab !== 'projects' && (
           <div
             className="crm-page-enter"
             style={{
-              background: BRAND.orangeTint,
-              borderBottom: `1px solid ${BRAND.orangeBorder}`,
-              padding: '8px 26px',
+              background: BRAND.white,
+              borderBottom: `1px solid ${BRAND.border}`,
+              padding: '8px 28px',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -1350,19 +1361,21 @@ export default function App() {
               gap: 10,
             }}
           >
-            <div style={{ fontSize: 12, fontWeight: 700, color: BRAND.deepBlue }}>
-              <span style={{ color: BRAND.orange }}>🛡️ SMEAL Approval Required:</span>{' '}
-              {notifCounts.smealReview} signed agreement{notifCounts.smealReview === 1 ? '' : 's'} awaiting verification to unlock project delivery.
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: BRAND.deepBlue }}>
+              <span style={{ width: 7, height: 7, borderRadius: '50%', background: BRAND.orange }} />
+              <strong>SMEAL Approval Required:</strong>{' '}
+              {notifCounts.smealReview} signed agreement{notifCounts.smealReview === 1 ? '' : 's'} awaiting verification.
             </div>
             <button
               type="button"
+              className="crm-btn-secondary"
               onClick={() => setActiveTab('projects')}
               style={{
                 padding: '4px 11px',
                 borderRadius: 6,
-                border: 'none',
-                background: BRAND.orange,
-                color: BRAND.white,
+                border: `1px solid ${BRAND.border}`,
+                background: BRAND.canvas,
+                color: BRAND.deepBlue,
                 fontSize: 11,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -1374,7 +1387,7 @@ export default function App() {
         )}
 
         {/* Generous Main Workspace Content */}
-        <main style={{ padding: '22px 26px 40px 26px', width: '100%', maxWidth: 1400, margin: '0 auto' }}>
+        <main style={{ padding: '24px 28px 44px 28px', width: '100%', maxWidth: 1380, margin: '0 auto' }}>
           <div key={activeTab} className="crm-page-enter">
             {activeTab === 'dashboard' && (
               <div key={`dash-${refreshVersion}-${selectedSbu}`}>
@@ -1474,15 +1487,15 @@ export default function App() {
         </main>
       </div>
 
-      {/* 3. PROTECTED FLOATING MODALS */}
+      {/* 3. PROTECTED FLOATING MODALS (CLEAN HAIRLINE FRAMES) */}
       {showAiParserModal && (
         <div
           className="crm-modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(26, 45, 69, 0.76)',
-            backdropFilter: 'blur(4px)',
+            backgroundColor: 'rgba(27, 47, 73, 0.55)',
+            backdropFilter: 'blur(3px)',
             zIndex: 999999,
             display: 'flex',
             alignItems: 'center',
@@ -1496,30 +1509,27 @@ export default function App() {
             style={{
               background: BRAND.white,
               borderRadius: 14,
-              borderTop: `4px solid ${BRAND.lightBlue}`,
+              border: `1px solid ${BRAND.border}`,
               width: '100%',
               maxWidth: 960,
               maxHeight: '92vh',
               overflowY: 'auto',
-              boxShadow: '0 25px 50px -12px rgba(26, 45, 69, 0.5)',
+              boxShadow: '0 24px 48px rgba(27, 47, 73, 0.22)',
               padding: 24,
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, borderBottom: `1px solid ${BRAND.border}`, paddingBottom: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 20 }}>✨</span>
+                <span style={{ fontSize: 18 }}>✨</span>
                 <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
                   AI TOR / RFP Tender Document Parser
                 </h3>
-                <span style={{ fontSize: 10, fontWeight: 700, background: BRAND.lightBlueTint, color: BRAND.lightBlue, padding: '2px 8px', borderRadius: 10 }}>
-                  Gemini Multimodal Engine
-                </span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAiParserModal(false)}
                 title="Close"
-                style={{ background: BRAND.lightBlueTint, border: 'none', borderRadius: 6, width: 30, height: 30, fontSize: 18, color: BRAND.deepBlue, cursor: 'pointer' }}
+                style={{ background: BRAND.canvas, border: `1px solid ${BRAND.border}`, borderRadius: 6, width: 30, height: 30, fontSize: 16, color: BRAND.textMuted, cursor: 'pointer' }}
               >
                 ✕
               </button>
@@ -1541,8 +1551,8 @@ export default function App() {
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(26, 45, 69, 0.76)',
-            backdropFilter: 'blur(4px)',
+            backgroundColor: 'rgba(27, 47, 73, 0.55)',
+            backdropFilter: 'blur(3px)',
             zIndex: 999999,
             display: 'flex',
             alignItems: 'center',
@@ -1556,30 +1566,27 @@ export default function App() {
             style={{
               background: BRAND.white,
               borderRadius: 14,
-              borderTop: `4px solid ${BRAND.orange}`,
+              border: `1px solid ${BRAND.border}`,
               width: '100%',
               maxWidth: 1080,
               maxHeight: '92vh',
               overflowY: 'auto',
-              boxShadow: '0 25px 50px -12px rgba(26, 45, 69, 0.5)',
+              boxShadow: '0 24px 48px rgba(27, 47, 73, 0.22)',
               padding: 24,
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, borderBottom: `1px solid ${BRAND.border}`, paddingBottom: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 20 }}>📑</span>
+                <span style={{ fontSize: 18 }}>📑</span>
                 <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
                   Register New Proposal Mandate
                 </h3>
-                <span style={{ fontSize: 10, fontWeight: 700, background: BRAND.orangeTint, color: BRAND.orangeDark, padding: '2px 8px', borderRadius: 10 }}>
-                  Stage-Gate Verification
-                </span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowNewProposalModal(false)}
                 title="Close"
-                style={{ background: BRAND.lightBlueTint, border: 'none', borderRadius: 6, width: 30, height: 30, fontSize: 18, color: BRAND.deepBlue, cursor: 'pointer' }}
+                style={{ background: BRAND.canvas, border: `1px solid ${BRAND.border}`, borderRadius: 6, width: 30, height: 30, fontSize: 16, color: BRAND.textMuted, cursor: 'pointer' }}
               >
                 ✕
               </button>
@@ -1601,8 +1608,8 @@ export default function App() {
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(26, 45, 69, 0.76)',
-            backdropFilter: 'blur(4px)',
+            backgroundColor: 'rgba(27, 47, 73, 0.55)',
+            backdropFilter: 'blur(3px)',
             zIndex: 999999,
             display: 'flex',
             alignItems: 'center',
@@ -1616,18 +1623,18 @@ export default function App() {
             style={{
               background: BRAND.white,
               borderRadius: 14,
-              borderTop: `4px solid ${BRAND.lightBlue}`,
+              border: `1px solid ${BRAND.border}`,
               width: '100%',
               maxWidth: 780,
               maxHeight: '92vh',
               overflowY: 'auto',
-              boxShadow: '0 25px 50px -12px rgba(26, 45, 69, 0.5)',
+              boxShadow: '0 24px 48px rgba(27, 47, 73, 0.22)',
               padding: 24,
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, borderBottom: `1px solid ${BRAND.border}`, paddingBottom: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 20 }}>🎯</span>
+                <span style={{ fontSize: 18 }}>🎯</span>
                 <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
                   Capture Pre-Tender Lead
                 </h3>
@@ -1636,7 +1643,7 @@ export default function App() {
                 type="button"
                 onClick={() => setShowNewLeadModal(false)}
                 title="Close"
-                style={{ background: BRAND.lightBlueTint, border: 'none', borderRadius: 6, width: 30, height: 30, fontSize: 18, color: BRAND.deepBlue, cursor: 'pointer' }}
+                style={{ background: BRAND.canvas, border: `1px solid ${BRAND.border}`, borderRadius: 6, width: 30, height: 30, fontSize: 16, color: BRAND.textMuted, cursor: 'pointer' }}
               >
                 ✕
               </button>
@@ -1662,8 +1669,8 @@ export default function App() {
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(26, 45, 69, 0.76)',
-            backdropFilter: 'blur(4px)',
+            backgroundColor: 'rgba(27, 47, 73, 0.55)',
+            backdropFilter: 'blur(3px)',
             zIndex: 999999,
             display: 'flex',
             alignItems: 'center',
@@ -1677,18 +1684,18 @@ export default function App() {
             style={{
               background: BRAND.white,
               borderRadius: 14,
-              borderTop: `4px solid ${BRAND.deepBlue}`,
+              border: `1px solid ${BRAND.border}`,
               width: '100%',
               maxWidth: 780,
               maxHeight: '92vh',
               overflowY: 'auto',
-              boxShadow: '0 25px 50px -12px rgba(26, 45, 69, 0.5)',
+              boxShadow: '0 24px 48px rgba(27, 47, 73, 0.22)',
               padding: 24,
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, borderBottom: `1px solid ${BRAND.border}`, paddingBottom: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 20 }}>🏢</span>
+                <span style={{ fontSize: 18 }}>🏢</span>
                 <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
                   Register New Client / Procuring Entity
                 </h3>
@@ -1697,7 +1704,7 @@ export default function App() {
                 type="button"
                 onClick={() => setShowNewClientModal(false)}
                 title="Close"
-                style={{ background: BRAND.lightBlueTint, border: 'none', borderRadius: 6, width: 30, height: 30, fontSize: 18, color: BRAND.deepBlue, cursor: 'pointer' }}
+                style={{ background: BRAND.canvas, border: `1px solid ${BRAND.border}`, borderRadius: 6, width: 30, height: 30, fontSize: 16, color: BRAND.textMuted, cursor: 'pointer' }}
               >
                 ✕
               </button>
@@ -1725,14 +1732,15 @@ export default function App() {
             position: 'fixed',
             bottom: 24,
             right: 24,
-            background: BRAND.deepBlue,
-            color: BRAND.white,
-            borderLeft: `5px solid ${BRAND.orange}`,
-            padding: '13px 18px',
+            background: BRAND.white,
+            color: BRAND.deepBlue,
+            border: `1px solid ${BRAND.border}`,
+            borderLeft: `4px solid ${BRAND.deepBlue}`,
+            padding: '12px 16px',
             borderRadius: 10,
-            fontSize: 13,
+            fontSize: 12.5,
             fontWeight: 700,
-            boxShadow: '0 12px 30px rgba(26, 45, 69, 0.3)',
+            boxShadow: '0 12px 28px rgba(37, 62, 94, 0.14)',
             zIndex: 1000000,
           }}
         >

@@ -1,11 +1,7 @@
 /**
  * THE i-CAPITAL AFRICA INSTITUTE — EXECUTIVE COMMAND CENTER (SummaryDashboard)
- * iCapGrid CRM • Strict 3-Color Brand Identity (#253E5E, #4A7DBC, #F78019).
- * Streamlined executive hierarchy:
- * 1. Focused Hero Realization Banner + Board Briefing & Tools menu
- * 2. 4 Non-Repeating KPI Cards with generous breathing room
- * 3. Slim "Needs Attention" Pill Bar (shows active non-zero alerts only)
- * 4. Tabbed Analytics Workspace (Commercial & SBU Overview | Win Rate & Stage Velocity)
+ * iCapGrid CRM • Calm Light-Surface Executive Design.
+ * 90% crisp white/neutral surfaces + whisper-quiet i-Capital 3-color precision accents.
  */
 
 import React, { useState, useEffect, useMemo, useRef } from 'react'
@@ -271,7 +267,6 @@ export default function SummaryDashboard({
   const [chartMode, setChartMode] = useState('ETB') // 'ETB' | 'PCT'
   const [analyticsTab, setAnalyticsTab] = useState('overview') // 'overview' | 'velocity'
 
-  // Compact Tools dropdown in Hero Banner
   const [showToolsMenu, setShowToolsMenu] = useState(false)
   const toolsMenuRef = useRef(null)
 
@@ -289,7 +284,7 @@ export default function SummaryDashboard({
   const [savingQuotas, setSavingQuotas] = useState(false)
   const [showBriefingModal, setShowBriefingModal] = useState(false)
 
-  const periodMotion = useLiquidIndicator(period, [loading], { radius: 7 })
+  const periodMotion = useLiquidIndicator(period, [loading], { radius: 6 })
   const analyticsTabMotion = useLiquidIndicator(analyticsTab, [loading], { radius: 7 })
   const chartModeMotion = useLiquidIndicator(chartMode, [loading, analyticsTab], { radius: 6 })
 
@@ -631,28 +626,24 @@ export default function SummaryDashboard({
     return [
       {
         id: 'smeal',
-        icon: '🛡️',
         label: 'Pending SMEAL Approvals',
         count: metrics.pendingSmeal,
         tab: 'projects',
       },
       {
         id: 'handoff',
-        icon: '📑',
         label: 'Won Awaiting Handoff',
         count: metrics.wonAwaitingHandoff,
         tab: 'projects',
       },
       {
         id: 'deadlines',
-        icon: '⏰',
         label: 'Urgent Deadlines (≤7d)',
         count: metrics.urgentDeadlines,
         tab: 'proposals',
       },
       {
         id: 'mou',
-        icon: '🤝',
         label: 'Expiring Partner MOUs',
         count: metrics.partnerMouAlerts,
         tab: 'partners',
@@ -731,8 +722,9 @@ export default function SummaryDashboard({
         <div
           className="crm-page-enter"
           style={{
-            background: BRAND.lightBlueTint,
-            border: `1px solid ${BRAND.lightBlueBorder}`,
+            background: BRAND.white,
+            border: `1px solid ${BRAND.border}`,
+            borderLeft: `3px solid ${BRAND.lightBlue}`,
             borderRadius: 10,
             padding: '9px 16px',
             display: 'flex',
@@ -742,18 +734,19 @@ export default function SummaryDashboard({
             flexWrap: 'wrap',
           }}
         >
-          <div style={{ fontSize: 12, fontWeight: 700, color: BRAND.deepBlue }}>
-            🎯 Scoped to <span style={{ color: BRAND.lightBlue }}>{activeSbuFilter}</span> —{' '}
+          <div style={{ fontSize: 12, fontWeight: 600, color: BRAND.deepBlue }}>
+            Filtered to <strong style={{ color: BRAND.lightBlue }}>{activeSbuFilter}</strong> —{' '}
             {SBU_META.find((s) => s.code === activeSbuFilter)?.name}
           </div>
           <button
             type="button"
+            className="crm-btn-secondary"
             onClick={() => onSelectSbu?.('ALL')}
             style={{
               padding: '4px 10px',
               borderRadius: 6,
-              border: `1px solid ${BRAND.lightBlue}`,
-              background: BRAND.white,
+              border: `1px solid ${BRAND.border}`,
+              background: BRAND.canvas,
               color: BRAND.deepBlue,
               fontSize: 11,
               fontWeight: 700,
@@ -766,22 +759,22 @@ export default function SummaryDashboard({
       )}
 
       {/* ====================================================================
-          1. FOCUSED EXECUTIVE HERO BANNER (DEEP BLUE #253E5E)
+          1. CALM LIGHT EXECUTIVE REALIZATION CARD (NO HEAVY DARK BLOCK)
       ==================================================================== */}
       <section
         style={{
-          background: `linear-gradient(135deg, ${BRAND.deepBlueDark} 0%, ${BRAND.deepBlue} 100%)`,
-          color: BRAND.white,
-          borderRadius: 16,
+          background: BRAND.white,
+          color: BRAND.deepBlue,
+          borderRadius: 14,
           padding: '22px 26px',
-          borderTop: `3px solid ${BRAND.orange}`,
-          boxShadow: '0 14px 30px rgba(26, 45, 69, 0.18)',
+          border: `1px solid ${BRAND.border}`,
+          boxShadow: '0 1px 3px rgba(37, 62, 94, 0.04)',
           display: 'flex',
           flexDirection: 'column',
-          gap: 18,
+          gap: 20,
         }}
       >
-        {/* Top Row: Clean Title + Board Briefing + Compact Tools Menu */}
+        {/* Top Row: Clean Title + Soft Period Switcher + Calm Buttons */}
         <div
           style={{
             display: 'flex',
@@ -792,33 +785,32 @@ export default function SummaryDashboard({
           }}
         >
           <div>
-            <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+            <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.55px', textTransform: 'uppercase' }}>
               The i-Capital Africa Institute • {periodMeta.subtitle} • {activeSbuFilter === 'ALL' ? 'All 4 SBUs' : activeSbuFilter}
             </div>
             <h1
               style={{
                 margin: '4px 0 0 0',
-                fontSize: 22,
+                fontSize: 21,
                 fontWeight: 700,
-                color: BRAND.white,
+                color: BRAND.deepBlue,
                 fontFamily: BRAND.fontHeading,
-                letterSpacing: '0.2px',
               }}
             >
-              Commercial Realization &amp; Governance Command
+              Commercial Realization &amp; Governance Overview
             </h1>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {/* Period Switcher */}
+            {/* Calm Light-Track Period Switcher */}
             <div
               ref={periodMotion.containerRef}
               style={{
                 position: 'relative',
                 display: 'flex',
-                gap: 3,
-                background: 'rgba(26, 45, 69, 0.65)',
-                border: '1px solid rgba(74, 125, 188, 0.35)',
+                gap: 2,
+                background: BRAND.surfaceSubtle,
+                border: `1px solid ${BRAND.border}`,
                 padding: 3,
                 borderRadius: 9,
               }}
@@ -830,7 +822,8 @@ export default function SummaryDashboard({
                   position: 'absolute',
                   inset: 0,
                   opacity: 0,
-                  background: BRAND.lightBlue,
+                  background: BRAND.white,
+                  boxShadow: '0 1px 3px rgba(37, 62, 94, 0.10)',
                   pointerEvents: 'none',
                   zIndex: 0,
                   willChange: 'clip-path',
@@ -851,7 +844,7 @@ export default function SummaryDashboard({
                       borderRadius: 6,
                       border: 'none',
                       background: 'transparent',
-                      color: active ? BRAND.white : BRAND.lightBlueBorder,
+                      color: active ? BRAND.deepBlue : BRAND.textMuted,
                       fontSize: 11,
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -865,13 +858,14 @@ export default function SummaryDashboard({
 
             <button
               type="button"
+              className="crm-btn-secondary"
               onClick={() => setShowBriefingModal(true)}
               style={{
-                padding: '7px 13px',
+                padding: '7px 12px',
                 borderRadius: 8,
-                border: 'none',
-                background: BRAND.orange,
-                color: BRAND.white,
+                border: `1px solid ${BRAND.border}`,
+                background: BRAND.white,
+                color: BRAND.deepBlue,
                 fontSize: 11.5,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -880,17 +874,17 @@ export default function SummaryDashboard({
               🖨️ Board Briefing
             </button>
 
-            {/* Compact Tools Dropdown */}
             <div ref={toolsMenuRef} style={{ position: 'relative' }}>
               <button
                 type="button"
+                className="crm-btn-secondary"
                 onClick={() => setShowToolsMenu((v) => !v)}
                 style={{
                   padding: '7px 11px',
                   borderRadius: 8,
-                  border: '1px solid rgba(74, 125, 188, 0.5)',
-                  background: 'rgba(74, 125, 188, 0.18)',
-                  color: BRAND.white,
+                  border: `1px solid ${BRAND.border}`,
+                  background: BRAND.white,
+                  color: BRAND.textMuted,
                   fontSize: 11.5,
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -910,7 +904,7 @@ export default function SummaryDashboard({
                     background: BRAND.white,
                     border: `1px solid ${BRAND.border}`,
                     borderRadius: 10,
-                    boxShadow: '0 14px 30px rgba(26, 45, 69, 0.25)',
+                    boxShadow: '0 12px 28px rgba(37, 62, 94, 0.12)',
                     padding: 6,
                     zIndex: 150,
                   }}
@@ -989,84 +983,97 @@ export default function SummaryDashboard({
           </div>
         </div>
 
-        {/* 4 Core Target Realization Metrics */}
+        {/* 4 Clean Target Realization Figures */}
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
             gap: 18,
-            paddingTop: 2,
+            paddingTop: 14,
+            borderTop: `1px solid ${BRAND.border}`,
           }}
         >
           <div>
-            <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px' }}>
-              SIGNED WON REALIZED
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: BRAND.orange }} />
+              <span>SIGNED WON REALIZED</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
-              <span style={{ fontSize: 26, fontWeight: 700, color: BRAND.orange, fontFamily: BRAND.fontHeading }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 7, marginTop: 6 }}>
+              <span style={{ fontSize: 27, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
                 <AnimatedNumber value={metrics.wonValue} format={formatEtbShort} />
               </span>
-              <span style={{ fontSize: 12, fontWeight: 700, color: BRAND.orangeBorder }}>
-                ({metrics.realizedPct.toFixed(1)}%)
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: BRAND.orangeDark,
+                  background: BRAND.orangeTint,
+                  border: `1px solid ${BRAND.orangeBorder}`,
+                  padding: '1px 6px',
+                  borderRadius: 999,
+                }}
+              >
+                {metrics.realizedPct.toFixed(1)}%
               </span>
             </div>
-            <div style={{ fontSize: 11, color: BRAND.lightBlueBorder, marginTop: 2 }}>
+            <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
               {metrics.wonCount} contracted mandates
             </div>
           </div>
 
           <div>
-            <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px' }}>
+            <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
               PERIOD REVENUE TARGET
             </div>
-            <div style={{ fontSize: 24, fontWeight: 700, color: BRAND.white, marginTop: 4, fontFamily: BRAND.fontHeading }}>
+            <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 6, fontFamily: BRAND.fontHeading }}>
               <AnimatedNumber value={metrics.periodTarget} format={formatEtbShort} />
             </div>
-            <div style={{ fontSize: 11, color: BRAND.lightBlueBorder, marginTop: 2 }}>
+            <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
               Annual baseline: {formatEtbShort(metrics.annualBaseline)}
             </div>
           </div>
 
           <div>
-            <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px' }}>
-              WEIGHTED FORECAST
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: BRAND.lightBlue }} />
+              <span>WEIGHTED FORECAST</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
-              <span style={{ fontSize: 24, fontWeight: 700, color: BRAND.lightBlueTint, fontFamily: BRAND.fontHeading }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 7, marginTop: 6 }}>
+              <span style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
                 <AnimatedNumber value={metrics.weightedForecast} format={formatEtbShort} />
               </span>
-              <span style={{ fontSize: 12, fontWeight: 700, color: BRAND.lightBlueBorder }}>
+              <span style={{ fontSize: 11.5, fontWeight: 700, color: BRAND.lightBlue }}>
                 ({metrics.weightedPct.toFixed(1)}%)
               </span>
             </div>
-            <div style={{ fontSize: 11, color: BRAND.lightBlueBorder, marginTop: 2 }}>
+            <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
               Stage-probability adjusted
             </div>
           </div>
 
           <div>
-            <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.lightBlueBorder, letterSpacing: '0.6px' }}>
+            <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
               PIPELINE COVERAGE
             </div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
-              <span style={{ fontSize: 24, fontWeight: 700, color: BRAND.white, fontFamily: BRAND.fontHeading }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 6 }}>
+              <span style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
                 <AnimatedNumber value={metrics.coverageRatio} format={(v) => `${v.toFixed(2)}×`} />
               </span>
-              <span style={{ fontSize: 11.5, color: BRAND.orangeBorder }}>/ 3.0× Goal</span>
+              <span style={{ fontSize: 11.5, color: BRAND.textMuted }}>/ 3.0× Goal</span>
             </div>
-            <div style={{ fontSize: 11, color: BRAND.lightBlueBorder, marginTop: 2 }}>
-              Active pipeline vs. remaining gap
+            <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
+              Active pipeline vs. target gap
             </div>
           </div>
         </div>
 
-        {/* Clean Realization Progress Track */}
+        {/* Slender 6px Realization Track */}
         <div>
           <div
             style={{
-              height: 8,
+              height: 6,
               width: '100%',
-              background: 'rgba(255, 255, 255, 0.14)',
+              background: BRAND.surfaceSubtle,
               borderRadius: 999,
               overflow: 'hidden',
               position: 'relative',
@@ -1110,19 +1117,19 @@ export default function SummaryDashboard({
               alignItems: 'center',
               flexWrap: 'wrap',
               gap: 8,
-              marginTop: 7,
+              marginTop: 8,
               fontSize: 11,
-              color: BRAND.lightBlueBorder,
+              color: BRAND.textMuted,
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ width: 7, height: 7, borderRadius: '50%', background: BRAND.orange }} />
-                Signed Won
+                Signed Won ({formatEtbFull(metrics.wonValue)})
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ width: 7, height: 7, borderRadius: '50%', background: BRAND.lightBlue }} />
-                Weighted Forecast
+                Weighted Forecast ({formatEtbFull(metrics.weightedForecast)})
               </span>
             </div>
             <span>Remaining to Target: {formatEtbShort(Math.max(metrics.periodTarget - metrics.wonValue, 0))}</span>
@@ -1131,12 +1138,12 @@ export default function SummaryDashboard({
       </section>
 
       {/* ====================================================================
-          2. SLIM "NEEDS ATTENTION" STRIP (ACTIVE NON-ZERO ALERTS ONLY)
+          2. QUIET "NEEDS ATTENTION" PILL BAR (6px PRECISION DOT ONLY)
       ==================================================================== */}
       <section
         style={{
-          background: activeAlerts.length > 0 ? BRAND.white : BRAND.lightBlueTint,
-          border: `1px solid ${activeAlerts.length > 0 ? BRAND.border : BRAND.lightBlueBorder}`,
+          background: BRAND.white,
+          border: `1px solid ${BRAND.border}`,
           borderRadius: 12,
           padding: '10px 16px',
           display: 'flex',
@@ -1153,15 +1160,15 @@ export default function SummaryDashboard({
               fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: '0.6px',
-              color: activeAlerts.length > 0 ? BRAND.deepBlue : BRAND.lightBlue,
+              color: BRAND.textMuted,
             }}
           >
-            {activeAlerts.length > 0 ? '⚡ Needs Attention' : '✓ Governance Status'}
+            {activeAlerts.length > 0 ? 'Needs Attention' : 'Governance Status'}
           </span>
 
           {activeAlerts.length === 0 ? (
             <span style={{ fontSize: 12, color: BRAND.deepBlue, fontWeight: 600 }}>
-              All clear — 0 pending SMEAL approvals, 0 overdue bids, and 0 expiring partner MOUs.
+              All clear — no pending SMEAL approvals, overdue bids, or expiring MOUs.
             </span>
           ) : (
             activeAlerts.map((alert) => (
@@ -1176,18 +1183,18 @@ export default function SummaryDashboard({
                   gap: 7,
                   padding: '5px 11px',
                   borderRadius: 999,
-                  background: BRAND.orangeTint,
-                  border: `1px solid ${BRAND.orangeBorder}`,
+                  background: BRAND.canvas,
+                  border: `1px solid ${BRAND.border}`,
                   color: BRAND.deepBlue,
                   fontSize: 11.5,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   cursor: 'pointer',
                 }}
               >
-                <span>{alert.icon}</span>
-                <span style={{ color: BRAND.orangeDark }}>{alert.count}</span>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: BRAND.orange }} />
+                <strong style={{ color: BRAND.deepBlue }}>{alert.count}</strong>
                 <span>{alert.label}</span>
-                <span style={{ color: BRAND.orange, fontSize: 11 }}>→</span>
+                <span style={{ color: BRAND.textMuted, fontSize: 11 }}>→</span>
               </button>
             ))
           )}
@@ -1195,7 +1202,7 @@ export default function SummaryDashboard({
       </section>
 
       {/* ====================================================================
-          3. FOUR CLEAN, NON-REPEATING EXECUTIVE KPI CARDS
+          3. FOUR CRISP, NON-REPEATING KPI CARDS
       ==================================================================== */}
       <section
         className="crm-stagger-grid"
@@ -1212,20 +1219,20 @@ export default function SummaryDashboard({
           style={{
             textAlign: 'left',
             background: BRAND.white,
-            borderRadius: 14,
+            borderRadius: 12,
             padding: '18px 20px',
             border: `1px solid ${BRAND.border}`,
             cursor: 'pointer',
           }}
         >
-          <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
-            💼 ACTIVE BID PIPELINE
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.45px' }}>
+            ACTIVE BID PIPELINE
           </div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: BRAND.deepBlue, marginTop: 8, fontFamily: BRAND.fontHeading }}>
+          <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 8, fontFamily: BRAND.fontHeading }}>
             <AnimatedNumber value={metrics.activeValue} format={formatEtbShort} />
           </div>
-          <div style={{ fontSize: 12, color: BRAND.lightBlue, fontWeight: 700, marginTop: 6 }}>
-            {metrics.activeCount} open bids • {metrics.activeLeadsCount} leads in intake
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, fontWeight: 600, marginTop: 5 }}>
+            <strong style={{ color: BRAND.lightBlue }}>{metrics.activeCount}</strong> open bids • {metrics.activeLeadsCount} leads in intake
           </div>
         </button>
 
@@ -1236,19 +1243,19 @@ export default function SummaryDashboard({
           style={{
             textAlign: 'left',
             background: BRAND.white,
-            borderRadius: 14,
+            borderRadius: 12,
             padding: '18px 20px',
             border: `1px solid ${BRAND.border}`,
             cursor: 'pointer',
           }}
         >
-          <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
-            🎯 TRUE DECISION WIN RATE
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.45px' }}>
+            TRUE DECISION WIN RATE
           </div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: BRAND.deepBlue, marginTop: 8, fontFamily: BRAND.fontHeading }}>
+          <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 8, fontFamily: BRAND.fontHeading }}>
             <AnimatedNumber value={metrics.trueWinRate} format={(v) => `${Math.round(v)}%`} />
           </div>
-          <div style={{ fontSize: 12, color: BRAND.textMuted, fontWeight: 600, marginTop: 6 }}>
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, fontWeight: 600, marginTop: 5 }}>
             {metrics.wonCount} Won vs {metrics.lostCount} Lost ({metrics.cancelledCount} Cancelled)
           </div>
         </button>
@@ -1260,20 +1267,20 @@ export default function SummaryDashboard({
           style={{
             textAlign: 'left',
             background: BRAND.white,
-            borderRadius: 14,
+            borderRadius: 12,
             padding: '18px 20px',
             border: `1px solid ${BRAND.border}`,
             cursor: 'pointer',
           }}
         >
-          <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
-            🚀 SIGNED PROJECTS DELIVERY
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.45px' }}>
+            SIGNED PROJECTS DELIVERY
           </div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: BRAND.deepBlue, marginTop: 8, fontFamily: BRAND.fontHeading }}>
+          <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 8, fontFamily: BRAND.fontHeading }}>
             <AnimatedNumber value={metrics.totalProjects} format={(v) => `${Math.round(v)} Projects`} />
           </div>
-          <div style={{ fontSize: 12, color: BRAND.lightBlue, fontWeight: 700, marginTop: 6 }}>
-            {metrics.activeProjects} Active • {formatEtbShort(metrics.signedProjectsValue)}
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, fontWeight: 600, marginTop: 5 }}>
+            <strong style={{ color: BRAND.lightBlue }}>{metrics.activeProjects}</strong> Active • {formatEtbShort(metrics.signedProjectsValue)}
           </div>
         </button>
 
@@ -1284,26 +1291,26 @@ export default function SummaryDashboard({
           style={{
             textAlign: 'left',
             background: BRAND.white,
-            borderRadius: 14,
+            borderRadius: 12,
             padding: '18px 20px',
             border: `1px solid ${BRAND.border}`,
             cursor: 'pointer',
           }}
         >
-          <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.4px' }}>
-            🏢 TARGET ACCOUNT COVERAGE
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: BRAND.textMuted, letterSpacing: '0.45px' }}>
+            TARGET ACCOUNT COVERAGE
           </div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: BRAND.deepBlue, marginTop: 8, fontFamily: BRAND.fontHeading }}>
+          <div style={{ fontSize: 25, fontWeight: 700, color: BRAND.deepBlue, marginTop: 8, fontFamily: BRAND.fontHeading }}>
             <AnimatedNumber value={metrics.clientsCount} format={(v) => `${Math.round(v)} Accounts`} />
           </div>
-          <div style={{ fontSize: 12, color: BRAND.textMuted, fontWeight: 600, marginTop: 6 }}>
+          <div style={{ fontSize: 11.5, color: BRAND.textMuted, fontWeight: 600, marginTop: 5 }}>
             {metrics.partnersCount} JV Partners • {metrics.pendingFollowUps} Follow-ups
           </div>
         </button>
       </section>
 
       {/* ====================================================================
-          4. TABBED ANALYTICS WORKSPACE (PREVENTS STACKED CLUTTER)
+          4. TABBED ANALYTICS WORKSPACE (SOFT SEGMENTED CONTROL)
       ==================================================================== */}
       <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div
@@ -1320,11 +1327,11 @@ export default function SummaryDashboard({
             style={{
               position: 'relative',
               display: 'inline-flex',
-              background: BRAND.white,
+              background: BRAND.surfaceSubtle,
               border: `1px solid ${BRAND.border}`,
               borderRadius: 10,
-              padding: 4,
-              gap: 4,
+              padding: 3,
+              gap: 3,
             }}
           >
             <div
@@ -1334,15 +1341,16 @@ export default function SummaryDashboard({
                 position: 'absolute',
                 inset: 0,
                 opacity: 0,
-                background: BRAND.deepBlue,
+                background: BRAND.white,
+                boxShadow: '0 1px 3px rgba(37, 62, 94, 0.08)',
                 pointerEvents: 'none',
                 zIndex: 0,
                 willChange: 'clip-path',
               }}
             />
             {[
-              { id: 'overview', label: '📈 Commercial & SBU Overview' },
-              { id: 'velocity', label: '⚡ Win Rate & Stage Velocity' },
+              { id: 'overview', label: 'Commercial & SBU Overview' },
+              { id: 'velocity', label: 'Win Rate & Stage Velocity' },
             ].map((t) => {
               const active = analyticsTab === t.id
               return (
@@ -1358,7 +1366,7 @@ export default function SummaryDashboard({
                     borderRadius: 7,
                     border: 'none',
                     background: 'transparent',
-                    color: active ? BRAND.white : BRAND.deepBlue,
+                    color: active ? BRAND.deepBlue : BRAND.textMuted,
                     fontSize: 12,
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -1372,11 +1380,12 @@ export default function SummaryDashboard({
 
           <button
             type="button"
+            className="crm-btn-secondary"
             onClick={() => onNavigateTab?.('proposals')}
             style={{
-              padding: '7px 13px',
+              padding: '7px 12px',
               borderRadius: 8,
-              border: `1px solid ${BRAND.lightBlueBorder}`,
+              border: `1px solid ${BRAND.border}`,
               background: BRAND.white,
               color: BRAND.deepBlue,
               fontSize: 11.5,
@@ -1384,7 +1393,7 @@ export default function SummaryDashboard({
               cursor: 'pointer',
             }}
           >
-            Open Full Pipeline Board →
+            Open Pipeline Board →
           </button>
         </div>
 
@@ -1412,7 +1421,7 @@ export default function SummaryDashboard({
               }}
             >
               <div>
-                <h3 style={{ margin: 0, fontSize: 16.5, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
                   Commercial Pipeline Stage Funnel
                 </h3>
                 <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
@@ -1444,20 +1453,15 @@ export default function SummaryDashboard({
                             ({stage.count})
                           </span>
                         </span>
-                        <span
-                          style={{
-                            fontWeight: 700,
-                            color: isWonStage ? BRAND.orange : BRAND.deepBlue,
-                          }}
-                        >
+                        <span style={{ fontWeight: 700, color: BRAND.deepBlue }}>
                           {formatEtbShort(stage.value)}
                         </span>
                       </div>
                       <div
                         style={{
-                          height: 10,
+                          height: 8,
                           width: '100%',
-                          background: BRAND.deepBlueTint,
+                          background: BRAND.surfaceSubtle,
                           borderRadius: 999,
                           overflow: 'hidden',
                         }}
@@ -1496,7 +1500,7 @@ export default function SummaryDashboard({
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: 16.5, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
                     4-SBU Target Quota vs. Commercial Pipeline
                   </h3>
                   <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
@@ -1506,7 +1510,7 @@ export default function SummaryDashboard({
                   </div>
                 </div>
 
-                {/* Liquid Segmented Toggle: ETB | % Quota */}
+                {/* Soft Segmented Toggle: ETB | % Quota */}
                 <div
                   ref={chartModeMotion.containerRef}
                   role="group"
@@ -1514,7 +1518,7 @@ export default function SummaryDashboard({
                   style={{
                     position: 'relative',
                     display: 'inline-flex',
-                    background: BRAND.canvas,
+                    background: BRAND.surfaceSubtle,
                     border: `1px solid ${BRAND.border}`,
                     borderRadius: 8,
                     padding: 3,
@@ -1528,7 +1532,8 @@ export default function SummaryDashboard({
                       position: 'absolute',
                       inset: 0,
                       opacity: 0,
-                      background: BRAND.lightBlue,
+                      background: BRAND.white,
+                      boxShadow: '0 1px 2px rgba(37, 62, 94, 0.09)',
                       pointerEvents: 'none',
                       zIndex: 0,
                       willChange: 'clip-path',
@@ -1552,7 +1557,7 @@ export default function SummaryDashboard({
                           borderRadius: 6,
                           border: 'none',
                           background: 'transparent',
-                          color: active ? BRAND.white : BRAND.deepBlue,
+                          color: active ? BRAND.deepBlue : BRAND.textMuted,
                           fontSize: 10.5,
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -1566,7 +1571,7 @@ export default function SummaryDashboard({
                 </div>
               </div>
 
-              {/* 3-Color Grouped Vertical Bar Chart */}
+              {/* Restrained 3-Color Grouped Vertical Bar Chart */}
               <div
                 key={`sbu-bars-${period}-${chartMode}-${activeSbuFilter}`}
                 style={{
@@ -1620,14 +1625,14 @@ export default function SummaryDashboard({
                         alignItems: 'center',
                         justifyContent: 'flex-end',
                         height: '100%',
-                        opacity: activeSbuFilter !== 'ALL' && !row.isSelected ? 0.42 : 1,
+                        opacity: activeSbuFilter !== 'ALL' && !row.isSelected ? 0.4 : 1,
                       }}
                     >
                       <div
                         style={{
                           fontSize: 9.5,
                           fontWeight: 700,
-                          color: row.won > 0 ? BRAND.orangeDark : BRAND.lightBlue,
+                          color: BRAND.textMuted,
                           marginBottom: 4,
                           whiteSpace: 'nowrap',
                         }}
@@ -1653,10 +1658,10 @@ export default function SummaryDashboard({
                           className="crm-bar-grow-y"
                           title={`${row.code} Quota: ${chartMode === 'PCT' ? '100%' : formatEtbShort(row.quota)}`}
                           style={{
-                            width: 18,
+                            width: 17,
                             height: quotaH,
                             background: BRAND.deepBlue,
-                            borderRadius: '5px 5px 0 0',
+                            borderRadius: '4px 4px 0 0',
                             animationDelay: `${baseDelay}ms`,
                           }}
                         />
@@ -1664,10 +1669,10 @@ export default function SummaryDashboard({
                           className="crm-bar-grow-y"
                           title={`${row.code} Active Pipeline: ${pipeLabel} (${formatEtbShort(row.pipeline)})`}
                           style={{
-                            width: 18,
+                            width: 17,
                             height: pipeH,
                             background: BRAND.lightBlue,
-                            borderRadius: '5px 5px 0 0',
+                            borderRadius: '4px 4px 0 0',
                             animationDelay: `${baseDelay + 60}ms`,
                           }}
                         />
@@ -1675,10 +1680,10 @@ export default function SummaryDashboard({
                           className="crm-bar-grow-y"
                           title={`${row.code} Signed Won: ${wonLabel} (${formatEtbShort(row.won)})`}
                           style={{
-                            width: 18,
+                            width: 17,
                             height: wonH,
                             background: BRAND.orange,
-                            borderRadius: '5px 5px 0 0',
+                            borderRadius: '4px 4px 0 0',
                             animationDelay: `${baseDelay + 120}ms`,
                           }}
                         />
@@ -1704,28 +1709,26 @@ export default function SummaryDashboard({
                   flexWrap: 'wrap',
                   gap: 10,
                   fontSize: 11,
-                  color: BRAND.deepBlue,
-                  fontWeight: 700,
+                  color: BRAND.textMuted,
+                  fontWeight: 600,
                 }}
               >
                 <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                    <span style={{ width: 9, height: 9, borderRadius: 2, background: BRAND.deepBlue }} />
+                    <span style={{ width: 8, height: 8, borderRadius: 2, background: BRAND.deepBlue }} />
                     {chartMode === 'PCT' ? 'Quota (100%)' : 'Target Quota'}
                   </span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                    <span style={{ width: 9, height: 9, borderRadius: 2, background: BRAND.lightBlue }} />
+                    <span style={{ width: 8, height: 8, borderRadius: 2, background: BRAND.lightBlue }} />
                     Active Pipeline
                   </span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                    <span style={{ width: 9, height: 9, borderRadius: 2, background: BRAND.orange }} />
+                    <span style={{ width: 8, height: 8, borderRadius: 2, background: BRAND.orange }} />
                     Signed Won
                   </span>
                 </div>
 
-                <span style={{ color: BRAND.textMuted, fontWeight: 600 }}>
-                  {metrics.wonCount + metrics.activeCount} active/won deals
-                </span>
+                <span>{metrics.wonCount + metrics.activeCount} active/won deals</span>
               </div>
             </div>
           </div>
@@ -1743,7 +1746,8 @@ export default function SummaryDashboard({
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(26, 45, 69, 0.76)',
+            backgroundColor: 'rgba(27, 47, 73, 0.55)',
+            backdropFilter: 'blur(3px)',
             zIndex: 999999,
             display: 'flex',
             alignItems: 'center',
@@ -1756,21 +1760,21 @@ export default function SummaryDashboard({
             style={{
               background: BRAND.white,
               borderRadius: 14,
-              borderTop: `4px solid ${BRAND.orange}`,
+              border: `1px solid ${BRAND.border}`,
               width: '100%',
               maxWidth: 500,
               padding: 24,
-              boxShadow: '0 25px 50px rgba(26, 45, 69, 0.45)',
+              boxShadow: '0 24px 48px rgba(27, 47, 73, 0.22)',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
                 🎯 Annual SBU Revenue Quotas (ETB)
               </h3>
               <button
                 type="button"
                 onClick={() => setShowQuotaModal(false)}
-                style={{ background: BRAND.lightBlueTint, border: 'none', borderRadius: 6, width: 30, height: 30, fontSize: 16, color: BRAND.deepBlue, cursor: 'pointer' }}
+                style={{ background: BRAND.canvas, border: `1px solid ${BRAND.border}`, borderRadius: 6, width: 30, height: 30, fontSize: 15, color: BRAND.textMuted, cursor: 'pointer' }}
               >
                 ✕
               </button>
@@ -1804,8 +1808,8 @@ export default function SummaryDashboard({
 
               <div
                 style={{
-                  background: BRAND.lightBlueTint,
-                  border: `1px solid ${BRAND.lightBlueBorder}`,
+                  background: BRAND.canvas,
+                  border: `1px solid ${BRAND.border}`,
                   borderRadius: 8,
                   padding: '10px 12px',
                   display: 'flex',
@@ -1826,6 +1830,7 @@ export default function SummaryDashboard({
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
                 <button
                   type="button"
+                  className="crm-btn-secondary"
                   onClick={() => setShowQuotaModal(false)}
                   style={{
                     padding: '9px 14px',
@@ -1869,7 +1874,8 @@ export default function SummaryDashboard({
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(26, 45, 69, 0.8)',
+            backgroundColor: 'rgba(27, 47, 73, 0.58)',
+            backdropFilter: 'blur(3px)',
             zIndex: 999999,
             display: 'flex',
             alignItems: 'center',
@@ -1905,7 +1911,7 @@ export default function SummaryDashboard({
             style={{
               background: BRAND.white,
               borderRadius: 14,
-              borderTop: `5px solid ${BRAND.deepBlue}`,
+              border: `1px solid ${BRAND.border}`,
               width: '100%',
               maxWidth: 980,
               maxHeight: '92vh',
@@ -1938,7 +1944,7 @@ export default function SummaryDashboard({
                     padding: '8px 15px',
                     borderRadius: 7,
                     border: 'none',
-                    background: BRAND.orange,
+                    background: BRAND.deepBlue,
                     color: BRAND.white,
                     fontSize: 12,
                     fontWeight: 700,
@@ -1949,6 +1955,7 @@ export default function SummaryDashboard({
                 </button>
                 <button
                   type="button"
+                  className="crm-btn-secondary"
                   onClick={() => setShowBriefingModal(false)}
                   style={{
                     padding: '8px 13px',
@@ -1971,7 +1978,7 @@ export default function SummaryDashboard({
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                borderBottom: `3px solid ${BRAND.deepBlue}`,
+                borderBottom: `2px solid ${BRAND.deepBlue}`,
                 paddingBottom: 10,
                 marginBottom: 16,
               }}
@@ -1995,18 +2002,18 @@ export default function SummaryDashboard({
                 <div style={{ fontSize: 9.5, fontWeight: 700, color: BRAND.textMuted }}>PERIOD TARGET</div>
                 <div style={{ fontSize: 17, fontWeight: 700, marginTop: 3, fontFamily: BRAND.fontHeading }}>{formatEtbShort(metrics.periodTarget)}</div>
               </div>
-              <div style={{ padding: 12, background: BRAND.orangeTint, border: `1px solid ${BRAND.orangeBorder}`, borderRadius: 8 }}>
-                <div style={{ fontSize: 9.5, fontWeight: 700, color: BRAND.orangeDark }}>SIGNED WON</div>
-                <div style={{ fontSize: 17, fontWeight: 700, color: BRAND.orange, marginTop: 3, fontFamily: BRAND.fontHeading }}>
+              <div style={{ padding: 12, background: BRAND.canvas, border: `1px solid ${BRAND.border}`, borderRadius: 8 }}>
+                <div style={{ fontSize: 9.5, fontWeight: 700, color: BRAND.textMuted }}>SIGNED WON</div>
+                <div style={{ fontSize: 17, fontWeight: 700, color: BRAND.deepBlue, marginTop: 3, fontFamily: BRAND.fontHeading }}>
                   {formatEtbShort(metrics.wonValue)} ({metrics.realizedPct.toFixed(1)}%)
                 </div>
               </div>
-              <div style={{ padding: 12, background: BRAND.lightBlueTint, border: `1px solid ${BRAND.lightBlueBorder}`, borderRadius: 8 }}>
-                <div style={{ fontSize: 9.5, fontWeight: 700, color: BRAND.lightBlue }}>ACTIVE PIPELINE</div>
+              <div style={{ padding: 12, background: BRAND.canvas, border: `1px solid ${BRAND.border}`, borderRadius: 8 }}>
+                <div style={{ fontSize: 9.5, fontWeight: 700, color: BRAND.textMuted }}>ACTIVE PIPELINE</div>
                 <div style={{ fontSize: 17, fontWeight: 700, marginTop: 3, fontFamily: BRAND.fontHeading }}>{formatEtbShort(metrics.activeValue)}</div>
               </div>
-              <div style={{ padding: 12, background: BRAND.deepBlue, color: BRAND.white, borderRadius: 8 }}>
-                <div style={{ fontSize: 9.5, fontWeight: 700, color: BRAND.lightBlueBorder }}>WIN RATE / COVERAGE</div>
+              <div style={{ padding: 12, background: BRAND.canvas, border: `1px solid ${BRAND.border}`, borderRadius: 8 }}>
+                <div style={{ fontSize: 9.5, fontWeight: 700, color: BRAND.textMuted }}>WIN RATE / COVERAGE</div>
                 <div style={{ fontSize: 17, fontWeight: 700, marginTop: 3, fontFamily: BRAND.fontHeading }}>
                   {metrics.trueWinRate}% • {metrics.coverageRatio.toFixed(2)}×
                 </div>
@@ -2015,7 +2022,7 @@ export default function SummaryDashboard({
 
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11.5, border: `1px solid ${BRAND.border}`, marginBottom: 16 }}>
               <thead>
-                <tr style={{ background: BRAND.deepBlue, color: BRAND.white }}>
+                <tr style={{ background: BRAND.surfaceSubtle, color: BRAND.deepBlue, borderBottom: `1px solid ${BRAND.border}` }}>
                   <th style={{ padding: '8px 10px', textAlign: 'left' }}>SBU</th>
                   <th style={{ padding: '8px 10px', textAlign: 'right' }}>Period Quota</th>
                   <th style={{ padding: '8px 10px', textAlign: 'right' }}>Signed Won</th>
@@ -2030,7 +2037,7 @@ export default function SummaryDashboard({
                     <tr key={r.code} style={{ borderBottom: `1px solid ${BRAND.border}` }}>
                       <td style={{ padding: '8px 10px', fontWeight: 700 }}>{r.code} — {r.name}</td>
                       <td style={{ padding: '8px 10px', textAlign: 'right' }}>{formatEtbFull(r.quota)}</td>
-                      <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 700, color: BRAND.orangeDark }}>{formatEtbFull(r.won)}</td>
+                      <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 700, color: BRAND.deepBlue }}>{formatEtbFull(r.won)}</td>
                       <td style={{ padding: '8px 10px', textAlign: 'right', color: BRAND.lightBlue, fontWeight: 700 }}>{formatEtbFull(r.pipeline)}</td>
                       <td style={{ padding: '8px 10px', textAlign: 'center', fontWeight: 700 }}>{pct}%</td>
                     </tr>
