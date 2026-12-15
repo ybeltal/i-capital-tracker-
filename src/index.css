@@ -65,6 +65,102 @@ a {
 }
 
 /* ============================================================================
+   RESPONSIVE SHELL & MODULE BREAKPOINTS (DESKTOP / TABLET / MOBILE)
+============================================================================ */
+
+.icap-mobile-menu-btn {
+  display: none !important;
+}
+
+.icap-mobile-drawer-backdrop {
+  display: none;
+}
+
+.icap-desktop-only {
+  display: inline-flex;
+}
+
+.icap-mobile-only {
+  display: none !important;
+}
+
+.icap-form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.icap-form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.icap-proposal-kpi-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 14px;
+}
+
+.icap-kanban-desktop {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.icap-kanban-mobile {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .icap-sidebar-desktop {
+    display: none !important;
+  }
+  .icap-mobile-menu-btn {
+    display: inline-flex !important;
+  }
+  .icap-mobile-drawer-backdrop {
+    display: block;
+  }
+  .icap-header-bar {
+    padding: 10px 16px !important;
+  }
+  .icap-main-content {
+    padding: 16px 14px 36px 14px !important;
+  }
+  .icap-greeting-divider,
+  .icap-greeting-text {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .icap-desktop-only {
+    display: none !important;
+  }
+  .icap-mobile-only {
+    display: block !important;
+  }
+  .icap-proposal-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .icap-form-grid-2,
+  .icap-form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .icap-kanban-desktop {
+    display: none !important;
+  }
+  .icap-kanban-mobile {
+    display: flex !important;
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+/* ============================================================================
    CRM-WIDE LIQUID MOTION & CALM INTERACTIVE STATES
 ============================================================================ */
 
@@ -78,6 +174,15 @@ a {
     opacity: 1;
     filter: blur(0);
     transform: translateY(0);
+  }
+}
+
+@keyframes crmDrawerSlide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
   }
 }
 
@@ -147,6 +252,10 @@ a {
   animation: crmBlurReveal 0.34s var(--crm-ease-out) both;
 }
 
+.crm-drawer-enter {
+  animation: crmDrawerSlide 0.24s var(--crm-ease-out) both;
+}
+
 .crm-dropdown-menu {
   animation: crmDropdownPop 0.16s var(--crm-ease-out) both;
 }
@@ -185,7 +294,6 @@ main tbody tr:hover {
   animation: crmSweepX 0.58s var(--crm-ease-out) both;
 }
 
-/* Whisper-quiet card hover */
 .crm-hover-card {
   transition: transform 0.18s var(--crm-ease-out), box-shadow 0.18s var(--crm-ease-out), border-color 0.18s ease;
 }
@@ -195,7 +303,6 @@ main tbody tr:hover {
   box-shadow: 0 6px 18px rgba(37, 62, 94, 0.06);
 }
 
-/* Light sidebar hover states */
 .crm-nav-item {
   transition: color 0.16s ease, background-color 0.16s ease;
 }

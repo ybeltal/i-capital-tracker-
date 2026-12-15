@@ -53,6 +53,7 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState('dashboard')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [selectedSbu, setSelectedSbu] = useState('ALL')
   const [previewRole, setPreviewRole] = useState('')
   const [refreshVersion, setRefreshVersion] = useState(0)
@@ -106,6 +107,7 @@ export default function App() {
       if (e.key === 'Escape') {
         setShowQuickCreate(false)
         setShowAccountMenu(false)
+        setMobileMenuOpen(false)
       }
     }
     document.addEventListener('mousedown', handleOutsideClick)
@@ -216,6 +218,7 @@ export default function App() {
 
   async function handleSignOut() {
     setShowAccountMenu(false)
+    setMobileMenuOpen(false)
     await supabase.auth.signOut()
     setSession(null)
     setProfile(null)
@@ -239,6 +242,444 @@ export default function App() {
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase())
     .join('')
+
+  function handleSelectTab(tabId) {
+    setActiveTab(tabId)
+    setMobileMenuOpen(false)
+  }
+
+  // Reusable sidebar body for both Desktop Sticky Sidebar and Mobile Slide-Out Drawer
+  function renderSidebarContent(isMobileDrawer = false) {
+    const collapsed = isMobileDrawer ? false : sidebarCollapsed
+
+    return (
+      <>
+        <div>
+          {/* Top Brand Block */}
+          <div
+            style={{
+              padding: collapsed ? '14px 10px' : '14px 14px 12px 16px',
+              borderBottom: `1px solid ${BRAND.border}`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: collapsed ? 'center' : 'space-between',
+              gap: 8,
+            }}
+          >
+            {!collapsed && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                <img
+                  src="/logo.png"
+                  alt="The i-Capital Africa Institute"
+                  onError={(e) => {
+                    e.target.style.display = 'none'
+                  }}
+                  style={{ height: 22, width: 44, objectFit: 'contain', flexShrink: 0 }}
+                />
+                <div style={{ minWidth: 0 }}>
+                  <div
+                    style={{
+                      fontSize: 14,
+                      fontWeight: 700,
+                      letterSpacing: '0.2px',
+                      color: BRAND.deepBlue,
+                      fontFamily: BRAND.fontHeading,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    iCapGrid CRM
+                  </div>
+                  <div style={{ fontSize: 9.5, color: BRAND.textMuted }}>
+                    icapitalafrica.org
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="crm-btn-secondary"
+              onClick={() =>
+                isMobileDrawer ? setMobileMenuOpen(false) : setSidebarCollapsed((c) => !c)
+              }
+              title={isMobileDrawer ? 'Close menu' : collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              style={{
+                background: BRAND.canvas,
+                border: `1px solid ${BRAND.border}`,
+                borderRadius: 6,
+                width: 28,
+                height: 28,
+                color: BRAND.textMuted,
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              {isMobileDrawer ? '✕' : collapsed ? '☰' : '«'}
+            </button>
+          </div>
+
+          {/* Quiet Role Indicator */}
+          {!collapsed && (
+            <div style={{ padding: '12px 16px 4px 16px' }}>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 10,
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  background: activeRoleConfig.badgeBg,
+                  color: activeRoleConfig.badgeText,
+                  border: activeRoleConfig.badgeBorder,
+                  padding: '3px 9px',
+                  borderRadius: 6,
+                  letterSpacing: '0.35px',
+                }}
+              >
+                <span
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: '50%',
+                    background: activeRoleConfig.dotColor || BRAND.lightBlue,
+                  }}
+                />
+                {activeRoleConfig.label}
+              </span>
+            </div>
+          )}
+
+          {/* Navigation List */}
+          <nav
+            ref={isMobileDrawer ? undefined : sidebarMotion.containerRef}
+            style={{
+              position: 'relative',
+              padding: '10px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 2,
+            }}
+          >
+            {!isMobileDrawer && (
+              <div
+                ref={sidebarMotion.indicatorRef}
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  opacity: 0,
+                  background: `linear-gradient(90deg, ${BRAND.deepBlue} 0px, ${BRAND.deepBlue} 3px, ${BRAND.lightBlueTint} 3px, ${BRAND.lightBlueTint} 100%)`,
+                  pointerEvents: 'none',
+                  zIndex: 0,
+                  willChange: 'clip-path',
+                }}
+              />
+            )}
+
+            {!collapsed && (
+              <div
+                style={{
+                  fontSize: 9.5,
+                  fontWeight: 700,
+                  letterSpacing: '0.8px',
+                  color: BRAND.textMuted,
+                  padding: '2px 10px 6px 10px',
+                  textTransform: 'uppercase',
+                  position: 'relative',
+                  zIndex: 1,
+                }}
+              >
+                Workspace
+              </div>
+            )}
+
+            {TABS.map((tab) => {
+              const isActive = activeTab === tab.id
+              const showProjectsBadge = tab.id === 'projects' && notifCounts.total > 0
+
+              return (
+                <button
+                  key={tab.id}
+                  ref={isMobileDrawer ? undefined : sidebarMotion.registerItem(tab.id)}
+                  type="button"
+                  className="crm-nav-item"
+                  title={collapsed ? tab.label : undefined}
+                  onClick={() => handleSelectTab(tab.id)}
+                  style={{
+                    width: '100%',
+                    padding: collapsed ? '10px 0' : '9px 10px 9px 12px',
+                    border: 'none',
+                    borderLeft:
+                      isMobileDrawer && isActive
+                        ? `3px solid ${BRAND.deepBlue}`
+                        : '3px solid transparent',
+                    borderRadius: 8,
+                    background:
+                      isMobileDrawer && isActive ? BRAND.lightBlueTint : 'transparent',
+                    color: isActive ? BRAND.deepBlue : BRAND.textMuted,
+                    fontWeight: isActive ? 700 : 600,
+                    fontSize: 12.5,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: collapsed ? 'center' : 'space-between',
+                    gap: 10,
+                    textAlign: 'left',
+                    position: 'relative',
+                    zIndex: 1,
+                  }}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                    <span style={{ fontSize: 14, flexShrink: 0, opacity: isActive ? 1 : 0.78 }}>
+                      {tab.icon}
+                    </span>
+                    {!collapsed && (
+                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {tab.label}
+                      </span>
+                    )}
+                  </span>
+
+                  {showProjectsBadge && (
+                    <span
+                      style={{
+                        background: BRAND.orange,
+                        color: BRAND.white,
+                        fontSize: 10,
+                        fontWeight: 800,
+                        padding: '1px 6px',
+                        borderRadius: 999,
+                        lineHeight: '14px',
+                        position: collapsed ? 'absolute' : 'static',
+                        top: collapsed ? 4 : undefined,
+                        right: collapsed ? 8 : undefined,
+                      }}
+                    >
+                      {notifCounts.total}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </nav>
+
+          {/* Calm SBU Quick Filter */}
+          {!collapsed && (
+            <div
+              style={{
+                margin: '6px 12px 12px 12px',
+                padding: '10px 11px',
+                borderRadius: 10,
+                background: BRAND.canvas,
+                border: `1px solid ${BRAND.border}`,
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  fontSize: 9.5,
+                  fontWeight: 700,
+                  letterSpacing: '0.7px',
+                  color: BRAND.textMuted,
+                  textTransform: 'uppercase',
+                  marginBottom: 8,
+                }}
+              >
+                <span>SBU Filter</span>
+                {selectedSbu !== 'ALL' && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSbu('ALL')}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: BRAND.lightBlue,
+                      fontSize: 10,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      padding: 0,
+                    }}
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                {SBU_QUICK_FILTERS.map((sbu) => {
+                  const active = selectedSbu === sbu.id
+                  return (
+                    <button
+                      key={sbu.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSbu(sbu.id)
+                        if (activeTab !== 'dashboard' && activeTab !== 'proposals') {
+                          setActiveTab('dashboard')
+                        }
+                        if (isMobileDrawer) setMobileMenuOpen(false)
+                      }}
+                      style={{
+                        padding: '4px 8px',
+                        borderRadius: 6,
+                        border: active
+                          ? `1px solid ${BRAND.deepBlue}`
+                          : `1px solid ${BRAND.border}`,
+                        background: active ? BRAND.deepBlue : BRAND.white,
+                        color: active ? BRAND.white : BRAND.textMuted,
+                        fontSize: 10.5,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {sbu.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Quiet Resources + Developer Credit */}
+        <div
+          style={{
+            padding: collapsed ? '10px 8px' : '10px 10px 12px 10px',
+            borderTop: `1px solid ${BRAND.border}`,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2,
+          }}
+        >
+          {!collapsed && (
+            <div
+              style={{
+                fontSize: 9.5,
+                fontWeight: 700,
+                letterSpacing: '0.75px',
+                color: BRAND.textMuted,
+                padding: '0 10px 4px 10px',
+                textTransform: 'uppercase',
+              }}
+            >
+              Resources
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="crm-sidebar-util"
+            title="Take 60s Tour"
+            onClick={() => {
+              setMobileMenuOpen(false)
+              setShowTour(true)
+            }}
+            style={{
+              width: '100%',
+              padding: collapsed ? '8px 0' : '7px 10px',
+              backgroundColor: 'transparent',
+              color: BRAND.textMuted,
+              border: 'none',
+              borderRadius: 7,
+              cursor: 'pointer',
+              fontWeight: 600,
+              fontSize: 11.5,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: collapsed ? 'center' : 'flex-start',
+              gap: 9,
+            }}
+          >
+            <span>⚡</span>
+            {!collapsed && <span>Take 60s Tour</span>}
+          </button>
+
+          <button
+            type="button"
+            className="crm-sidebar-util"
+            title="User Manual & SOP"
+            onClick={() => {
+              setMobileMenuOpen(false)
+              setShowUserGuide(true)
+            }}
+            style={{
+              width: '100%',
+              padding: collapsed ? '8px 0' : '7px 10px',
+              backgroundColor: 'transparent',
+              color: BRAND.textMuted,
+              border: 'none',
+              borderRadius: 7,
+              cursor: 'pointer',
+              fontWeight: 600,
+              fontSize: 11.5,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: collapsed ? 'center' : 'flex-start',
+              gap: 9,
+            }}
+          >
+            <span>📘</span>
+            {!collapsed && <span>User Manual &amp; SOP</span>}
+          </button>
+
+          {isActualAdmin && (
+            <button
+              type="button"
+              className="crm-sidebar-util"
+              title="Manage Roles"
+              onClick={() => {
+                setMobileMenuOpen(false)
+                setShowRoleManager(true)
+              }}
+              style={{
+                width: '100%',
+                padding: collapsed ? '8px 0' : '7px 10px',
+                backgroundColor: 'transparent',
+                color: BRAND.deepBlue,
+                border: 'none',
+                borderRadius: 7,
+                cursor: 'pointer',
+                fontWeight: 700,
+                fontSize: 11.5,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: collapsed ? 'center' : 'flex-start',
+                gap: 9,
+              }}
+            >
+              <span>🛡️</span>
+              {!collapsed && <span>Manage Roles</span>}
+            </button>
+          )}
+
+          {!collapsed && (
+            <div
+              style={{
+                marginTop: 6,
+                paddingTop: 8,
+                borderTop: `1px solid ${BRAND.border}`,
+                fontSize: 10,
+                color: BRAND.textMuted,
+                textAlign: 'center',
+              }}
+            >
+              Developed by Ybeltal Semagn
+            </div>
+          )}
+        </div>
+      </>
+    )
+  }
 
   if (authLoading) {
     return (
@@ -273,7 +714,7 @@ export default function App() {
     )
   }
 
-  // Dual-Panel Horizontal Login Gateway (Refined & Restrained)
+  // Dual-Panel Horizontal Login Gateway (Preserved)
   if (!session) {
     return (
       <div
@@ -557,7 +998,7 @@ export default function App() {
     )
   }
 
-  // Authenticated Platform — Calm Light-Surface Executive Workspace
+  // Authenticated Platform — Responsive Light-Surface Executive Workspace
   return (
     <div
       style={{
@@ -568,10 +1009,9 @@ export default function App() {
         color: BRAND.deepBlue,
       }}
     >
-      {/* ========================================================= */}
-      {/* 1. AIRY LIGHT LEFT SIDEBAR (ZERO HEAVY COLOR BLOCKS)      */}
-      {/* ========================================================= */}
+      {/* 1A. DESKTOP STICKY SIDEBAR */}
       <aside
+        className="icap-sidebar-desktop"
         style={{
           width: sidebarCollapsed ? 72 : 246,
           flexShrink: 0,
@@ -589,416 +1029,47 @@ export default function App() {
           zIndex: 50,
         }}
       >
-        <div>
-          {/* Top Brand Block */}
-          <div
-            style={{
-              padding: sidebarCollapsed ? '14px 10px' : '14px 14px 12px 16px',
-              borderBottom: `1px solid ${BRAND.border}`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: sidebarCollapsed ? 'center' : 'space-between',
-              gap: 8,
-            }}
-          >
-            {!sidebarCollapsed && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                <img
-                  src="/logo.png"
-                  alt="The i-Capital Africa Institute"
-                  onError={(e) => {
-                    e.target.style.display = 'none'
-                  }}
-                  style={{ height: 22, width: 44, objectFit: 'contain', flexShrink: 0 }}
-                />
-                <div style={{ minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontSize: 14,
-                      fontWeight: 700,
-                      letterSpacing: '0.2px',
-                      color: BRAND.deepBlue,
-                      fontFamily: BRAND.fontHeading,
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    iCapGrid CRM
-                  </div>
-                  <div style={{ fontSize: 9.5, color: BRAND.textMuted }}>
-                    icapitalafrica.org
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <button
-              type="button"
-              className="crm-btn-secondary"
-              onClick={() => setSidebarCollapsed((c) => !c)}
-              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              style={{
-                background: BRAND.canvas,
-                border: `1px solid ${BRAND.border}`,
-                borderRadius: 6,
-                width: 28,
-                height: 28,
-                color: BRAND.textMuted,
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              {sidebarCollapsed ? '☰' : '«'}
-            </button>
-          </div>
-
-          {/* Quiet Role Indicator */}
-          {!sidebarCollapsed && (
-            <div style={{ padding: '12px 16px 4px 16px' }}>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  fontSize: 10,
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  background: activeRoleConfig.badgeBg,
-                  color: activeRoleConfig.badgeText,
-                  border: activeRoleConfig.badgeBorder,
-                  padding: '3px 9px',
-                  borderRadius: 6,
-                  letterSpacing: '0.35px',
-                }}
-              >
-                <span
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: '50%',
-                    background: activeRoleConfig.dotColor || BRAND.lightBlue,
-                  }}
-                />
-                {activeRoleConfig.label}
-              </span>
-            </div>
-          )}
-
-          {/* Vertical Navigation with Soft Tinted Liquid Pill */}
-          <nav
-            ref={sidebarMotion.containerRef}
-            style={{
-              position: 'relative',
-              padding: '10px 10px 10px 10px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 2,
-            }}
-          >
-            {/* Whisper-quiet Light Blue Tint Pill + 3px Deep Blue Left Edge */}
-            <div
-              ref={sidebarMotion.indicatorRef}
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                inset: 0,
-                opacity: 0,
-                background: `linear-gradient(90deg, ${BRAND.deepBlue} 0px, ${BRAND.deepBlue} 3px, ${BRAND.lightBlueTint} 3px, ${BRAND.lightBlueTint} 100%)`,
-                pointerEvents: 'none',
-                zIndex: 0,
-                willChange: 'clip-path',
-              }}
-            />
-
-            {!sidebarCollapsed && (
-              <div
-                style={{
-                  fontSize: 9.5,
-                  fontWeight: 700,
-                  letterSpacing: '0.8px',
-                  color: BRAND.textMuted,
-                  padding: '2px 10px 6px 10px',
-                  textTransform: 'uppercase',
-                  position: 'relative',
-                  zIndex: 1,
-                }}
-              >
-                Workspace
-              </div>
-            )}
-
-            {TABS.map((tab) => {
-              const isActive = activeTab === tab.id
-              const showProjectsBadge = tab.id === 'projects' && notifCounts.total > 0
-
-              return (
-                <button
-                  key={tab.id}
-                  ref={sidebarMotion.registerItem(tab.id)}
-                  type="button"
-                  className="crm-nav-item"
-                  title={sidebarCollapsed ? tab.label : undefined}
-                  onClick={() => setActiveTab(tab.id)}
-                  style={{
-                    width: '100%',
-                    padding: sidebarCollapsed ? '10px 0' : '9px 10px 9px 12px',
-                    border: 'none',
-                    borderRadius: 8,
-                    background: 'transparent',
-                    color: isActive ? BRAND.deepBlue : BRAND.textMuted,
-                    fontWeight: isActive ? 700 : 600,
-                    fontSize: 12.5,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: sidebarCollapsed ? 'center' : 'space-between',
-                    gap: 10,
-                    textAlign: 'left',
-                    position: 'relative',
-                    zIndex: 1,
-                  }}
-                >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                    <span style={{ fontSize: 14, flexShrink: 0, opacity: isActive ? 1 : 0.78 }}>
-                      {tab.icon}
-                    </span>
-                    {!sidebarCollapsed && (
-                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {tab.label}
-                      </span>
-                    )}
-                  </span>
-
-                  {showProjectsBadge && (
-                    <span
-                      style={{
-                        background: BRAND.orange,
-                        color: BRAND.white,
-                        fontSize: 10,
-                        fontWeight: 800,
-                        padding: '1px 6px',
-                        borderRadius: 999,
-                        lineHeight: '14px',
-                        position: sidebarCollapsed ? 'absolute' : 'static',
-                        top: sidebarCollapsed ? 4 : undefined,
-                        right: sidebarCollapsed ? 8 : undefined,
-                      }}
-                    >
-                      {notifCounts.total}
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-          </nav>
-
-          {/* Calm SBU Quick Filter (Expanded Only) */}
-          {!sidebarCollapsed && (
-            <div
-              style={{
-                margin: '6px 12px 12px 12px',
-                padding: '10px 11px',
-                borderRadius: 10,
-                background: BRAND.canvas,
-                border: `1px solid ${BRAND.border}`,
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  fontSize: 9.5,
-                  fontWeight: 700,
-                  letterSpacing: '0.7px',
-                  color: BRAND.textMuted,
-                  textTransform: 'uppercase',
-                  marginBottom: 8,
-                }}
-              >
-                <span>SBU Filter</span>
-                {selectedSbu !== 'ALL' && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedSbu('ALL')}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: BRAND.lightBlue,
-                      fontSize: 10,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      padding: 0,
-                    }}
-                  >
-                    Reset
-                  </button>
-                )}
-              </div>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                {SBU_QUICK_FILTERS.map((sbu) => {
-                  const active = selectedSbu === sbu.id
-                  return (
-                    <button
-                      key={sbu.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedSbu(sbu.id)
-                        if (activeTab !== 'dashboard') setActiveTab('dashboard')
-                      }}
-                      style={{
-                        padding: '4px 8px',
-                        borderRadius: 6,
-                        border: active
-                          ? `1px solid ${BRAND.deepBlue}`
-                          : `1px solid ${BRAND.border}`,
-                        background: active ? BRAND.deepBlue : BRAND.white,
-                        color: active ? BRAND.white : BRAND.textMuted,
-                        fontSize: 10.5,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {sbu.label}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Quiet Bottom Governance & Help Links + Developer Credit */}
-        <div
-          style={{
-            padding: sidebarCollapsed ? '10px 8px' : '10px 10px 12px 10px',
-            borderTop: `1px solid ${BRAND.border}`,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 2,
-          }}
-        >
-          {!sidebarCollapsed && (
-            <div
-              style={{
-                fontSize: 9.5,
-                fontWeight: 700,
-                letterSpacing: '0.75px',
-                color: BRAND.textMuted,
-                padding: '0 10px 4px 10px',
-                textTransform: 'uppercase',
-              }}
-            >
-              Resources
-            </div>
-          )}
-
-          <button
-            type="button"
-            className="crm-sidebar-util"
-            title="Take 60s Tour"
-            onClick={() => setShowTour(true)}
-            style={{
-              width: '100%',
-              padding: sidebarCollapsed ? '8px 0' : '7px 10px',
-              backgroundColor: 'transparent',
-              color: BRAND.textMuted,
-              border: 'none',
-              borderRadius: 7,
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: 11.5,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
-              gap: 9,
-            }}
-          >
-            <span>⚡</span>
-            {!sidebarCollapsed && <span>Take 60s Tour</span>}
-          </button>
-
-          <button
-            type="button"
-            className="crm-sidebar-util"
-            title="User Manual & SOP"
-            onClick={() => setShowUserGuide(true)}
-            style={{
-              width: '100%',
-              padding: sidebarCollapsed ? '8px 0' : '7px 10px',
-              backgroundColor: 'transparent',
-              color: BRAND.textMuted,
-              border: 'none',
-              borderRadius: 7,
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: 11.5,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
-              gap: 9,
-            }}
-          >
-            <span>📘</span>
-            {!sidebarCollapsed && <span>User Manual &amp; SOP</span>}
-          </button>
-
-          {isActualAdmin && (
-            <button
-              type="button"
-              className="crm-sidebar-util"
-              title="Manage Roles"
-              onClick={() => setShowRoleManager(true)}
-              style={{
-                width: '100%',
-                padding: sidebarCollapsed ? '8px 0' : '7px 10px',
-                backgroundColor: 'transparent',
-                color: BRAND.deepBlue,
-                border: 'none',
-                borderRadius: 7,
-                cursor: 'pointer',
-                fontWeight: 700,
-                fontSize: 11.5,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
-                gap: 9,
-              }}
-            >
-              <span>🛡️</span>
-              {!sidebarCollapsed && <span>Manage Roles</span>}
-            </button>
-          )}
-
-          {!sidebarCollapsed && (
-            <div
-              style={{
-                marginTop: 6,
-                paddingTop: 8,
-                borderTop: `1px solid ${BRAND.border}`,
-                fontSize: 10,
-                color: BRAND.textMuted,
-                textAlign: 'center',
-              }}
-            >
-              Developed by Ybeltal Semagn
-            </div>
-          )}
-        </div>
+        {renderSidebarContent(false)}
       </aside>
 
-      {/* ========================================================= */}
-      {/* 2. RIGHT WORKSPACE COLUMN (CALM SINGLE HEADER + CONTENT)  */}
-      {/* ========================================================= */}
+      {/* 1B. MOBILE / TABLET SLIDE-OUT DRAWER */}
+      {mobileMenuOpen && (
+        <div
+          className="icap-mobile-drawer-backdrop crm-modal-backdrop"
+          onClick={() => setMobileMenuOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(27, 47, 73, 0.45)',
+            backdropFilter: 'blur(2px)',
+            zIndex: 99990,
+          }}
+        >
+          <aside
+            className="crm-drawer-enter"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 268,
+              maxWidth: '84vw',
+              height: '100vh',
+              background: BRAND.white,
+              borderRight: `1px solid ${BRAND.border}`,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              overflowY: 'auto',
+              boxShadow: '12px 0 32px rgba(27, 47, 73, 0.18)',
+            }}
+          >
+            {renderSidebarContent(true)}
+          </aside>
+        </div>
+      )}
+
+      {/* 2. RIGHT WORKSPACE COLUMN */}
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <header
+          className="icap-header-bar"
           style={{
             background: BRAND.white,
             color: BRAND.deepBlue,
@@ -1007,37 +1078,69 @@ export default function App() {
             justifyContent: 'space-between',
             alignItems: 'center',
             flexWrap: 'wrap',
-            gap: 12,
+            gap: 10,
             borderBottom: `1px solid ${BRAND.border}`,
             position: 'sticky',
             top: 0,
             zIndex: 40,
           }}
         >
-          {/* Left: Module Title + Subtle Greeting */}
-          <div key={activeTab} className="crm-page-enter" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 16 }}>{activeTabMeta.icon}</span>
+          {/* Left: Mobile Menu Button + Module Title + Greeting */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+            <button
+              type="button"
+              className="icap-mobile-menu-btn crm-btn-secondary"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 8,
+                border: `1px solid ${BRAND.border}`,
+                background: BRAND.white,
+                color: BRAND.deepBlue,
+                fontSize: 16,
+                fontWeight: 700,
+                cursor: 'pointer',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              ☰
+            </button>
+
+            <div key={activeTab} className="crm-page-enter" style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                <span style={{ fontSize: 16 }}>{activeTabMeta.icon}</span>
+                <span
+                  style={{
+                    fontSize: 16,
+                    fontWeight: 700,
+                    fontFamily: BRAND.fontHeading,
+                    color: BRAND.deepBlue,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {activeTabMeta.label}
+                </span>
+              </div>
+
               <span
-                style={{
-                  fontSize: 16.5,
-                  fontWeight: 700,
-                  fontFamily: BRAND.fontHeading,
-                  color: BRAND.deepBlue,
-                }}
-              >
-                {activeTabMeta.label}
+                className="icap-greeting-divider"
+                style={{ height: 15, width: 1, background: BRAND.border, display: 'inline-block' }}
+              />
+
+              <span className="icap-greeting-text" style={{ fontSize: 12, color: BRAND.textMuted, fontWeight: 600 }}>
+                Welcome back, <strong style={{ color: BRAND.deepBlue }}>{displayName}</strong>
               </span>
             </div>
 
-            <span style={{ height: 15, width: 1, background: BRAND.border, display: 'inline-block' }} />
-
-            <span style={{ fontSize: 12, color: BRAND.textMuted, fontWeight: 600 }}>
-              Welcome back, <strong style={{ color: BRAND.deepBlue }}>{displayName}</strong>
-            </span>
-
             {previewRole && (
               <span
+                className="icap-desktop-only"
                 style={{
                   fontSize: 10.5,
                   fontWeight: 700,
@@ -1046,22 +1149,21 @@ export default function App() {
                   border: `1px solid ${BRAND.border}`,
                   padding: '2px 8px',
                   borderRadius: 999,
-                  display: 'inline-flex',
                   alignItems: 'center',
                   gap: 5,
                 }}
               >
                 <span style={{ width: 6, height: 6, borderRadius: '50%', background: BRAND.orange }} />
-                Previewing: {activeRoleConfig.label}
+                {activeRoleConfig.label}
               </span>
             )}
           </div>
 
-          {/* Right: Subtle AI Parser + Deep Blue Quick Create + Calm Bell + Account Menu */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {/* Right: AI Parser + Quick Create + Notifications + Account */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <button
               type="button"
-              className="crm-btn-secondary"
+              className="crm-btn-secondary icap-desktop-only"
               onClick={() => setShowAiParserModal(true)}
               style={{
                 padding: '7px 12px',
@@ -1072,7 +1174,6 @@ export default function App() {
                 fontSize: 11.5,
                 fontWeight: 700,
                 cursor: 'pointer',
-                display: 'flex',
                 alignItems: 'center',
                 gap: 6,
               }}
@@ -1081,7 +1182,6 @@ export default function App() {
               <span>AI Parser</span>
             </button>
 
-            {/* Primary CTA in Authoritative Deep Blue (Calm, Non-Distracting) */}
             <div ref={quickCreateRef} style={{ position: 'relative' }}>
               <button
                 type="button"
@@ -1090,7 +1190,7 @@ export default function App() {
                   setShowAccountMenu(false)
                 }}
                 style={{
-                  padding: '7px 14px',
+                  padding: '7px 12px',
                   background: BRAND.deepBlue,
                   color: BRAND.white,
                   border: 'none',
@@ -1100,10 +1200,11 @@ export default function App() {
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 6,
+                  gap: 5,
+                  whiteSpace: 'nowrap',
                 }}
               >
-                <span>+ Quick Create</span>
+                <span>+ New</span>
                 <span style={{ fontSize: 10, opacity: 0.85 }}>▾</span>
               </button>
 
@@ -1183,7 +1284,6 @@ export default function App() {
               )}
             </div>
 
-            {/* Clean Neutral Notification Bell Container */}
             <div
               style={{
                 background: BRAND.canvas,
@@ -1206,7 +1306,6 @@ export default function App() {
               />
             </div>
 
-            {/* Compact Account Menu */}
             <div ref={accountMenuRef} style={{ position: 'relative' }}>
               <button
                 type="button"
@@ -1216,13 +1315,13 @@ export default function App() {
                   setShowQuickCreate(false)
                 }}
                 style={{
-                  padding: '4px 10px 4px 5px',
+                  padding: '4px 9px 4px 5px',
                   background: BRAND.white,
                   border: `1px solid ${BRAND.border}`,
                   borderRadius: 999,
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 8,
+                  gap: 7,
                   cursor: 'pointer',
                   color: BRAND.deepBlue,
                 }}
@@ -1245,7 +1344,7 @@ export default function App() {
                 >
                   {initials || 'U'}
                 </span>
-                <span style={{ fontSize: 11.5, fontWeight: 700 }}>
+                <span className="icap-desktop-only" style={{ fontSize: 11.5, fontWeight: 700 }}>
                   {profile?.email?.split('@')[0]}
                 </span>
                 <span style={{ fontSize: 10, color: BRAND.textMuted }}>▾</span>
@@ -1346,7 +1445,7 @@ export default function App() {
           </div>
         </header>
 
-        {/* Quiet SMEAL Action Strip (Shown Only When Pending Approvals Exist) */}
+        {/* Quiet SMEAL Action Strip */}
         {notifCounts.smealReview > 0 && activeRoleConfig.canApproveSmeal && activeTab !== 'projects' && (
           <div
             className="crm-page-enter"
@@ -1386,8 +1485,11 @@ export default function App() {
           </div>
         )}
 
-        {/* Generous Main Workspace Content */}
-        <main style={{ padding: '24px 28px 44px 28px', width: '100%', maxWidth: 1380, margin: '0 auto' }}>
+        {/* Main Workspace */}
+        <main
+          className="icap-main-content"
+          style={{ padding: '24px 28px 44px 28px', width: '100%', maxWidth: 1380, margin: '0 auto' }}
+        >
           <div key={activeTab} className="crm-page-enter">
             {activeTab === 'dashboard' && (
               <div key={`dash-${refreshVersion}-${selectedSbu}`}>
@@ -1416,6 +1518,7 @@ export default function App() {
                     effectiveRole={effectiveRole}
                     isSuperAdmin={isEffectiveSuperAdmin}
                     refreshVersion={refreshVersion}
+                    initialSbuFilter={selectedSbu}
                     onRefresh={triggerRefresh}
                     onNavigateTab={(tab) => setActiveTab(tab)}
                     onSelectProposal={(p) => setSelectedProposal(p)}
@@ -1487,7 +1590,7 @@ export default function App() {
         </main>
       </div>
 
-      {/* 3. PROTECTED FLOATING MODALS (CLEAN HAIRLINE FRAMES) */}
+      {/* 3. PROTECTED FLOATING MODALS */}
       {showAiParserModal && (
         <div
           className="crm-modal-backdrop"
@@ -1568,7 +1671,7 @@ export default function App() {
               borderRadius: 14,
               border: `1px solid ${BRAND.border}`,
               width: '100%',
-              maxWidth: 1080,
+              maxWidth: 820,
               maxHeight: '92vh',
               overflowY: 'auto',
               boxShadow: '0 24px 48px rgba(27, 47, 73, 0.22)',
@@ -1593,6 +1696,10 @@ export default function App() {
             </div>
             <ProposalForm
               userProfile={profile}
+              onSuccess={(msg) => {
+                showToast(msg)
+                triggerRefresh()
+              }}
               onClose={() => {
                 setShowNewProposalModal(false)
                 triggerRefresh()

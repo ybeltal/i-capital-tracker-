@@ -1,796 +1,489 @@
-import React, { useState, useEffect } from 'react'
+/**
+ * THE i-CAPITAL AFRICA INSTITUTE — REGISTER NEW PROPOSAL MANDATE (ProposalForm)
+ * iCapGrid CRM • Clean 3-Section Responsive Form for Effortless Team Data Entry.
+ * Resilient column-safe Supabase insert prevents schema mismatch errors.
+ */
+
+import React, { useState } from 'react'
 import { supabase } from './supabase'
+import { BRAND } from './brandTheme'
 
-// Official Strategic Products and Route Engines from FY 2026/27 Pipeline Readiness Report
-const SBU_PRODUCT_ENGINES = {
-  Institute: [
-    'Master Builder Leadership Development Program',
-    'S-OJT (Structured On-the-Job Training)',
-    'PRIME Staff Development Program',
-    'Strategize',
-    'BDS (Business Development Services)',
-    'VSM (Value Stream Mapping)',
-    'Knowledge Management System',
-    'Afro Data',
-  ],
-  CBS: [
-    'Cross-Border Market Expansion',
-    'Regional Trade & AfCFTA Advisory',
-    'Diaspora Capital & Commercial Routing',
-    'International Institutional Partnerships',
-    'Global Supply Chain & Trade Facilitation',
-  ],
-  IIP: [
-    'Equity Market Access Route',
-    'Debt Market Access Route',
-    'Strategic Transactions & M&A Route',
-    'Capital Structure & Cross-Cutting Advisory',
-    'Investor Advisory & Wealth Route',
-    'Capital Market Readiness & Training',
-    'Corporate Bond Advisory',
-    'Commercial Paper Advisory',
-    'Rights Offer Advisory',
-    'Capital Market Advisory Services',
-    'DSB Route',
-  ],
-  DAS: [
-    'SHOFER Parking',
-    'SHOFER Car Wash',
-    'SHOFER Auto Care',
-    'SHOFER Insurance',
-    'SHOFER Learning',
-    'SHOFER Promotion',
-    'Investify ET',
-    'Afro Data',
-    'ERP Solutions',
-    'Micro-Credit Platform',
-    'Master Builder Leadership Development Program',
-    'Strategize',
-  ],
-}
-
-const INCEPTION_EVIDENCE_TYPES = [
-  { id: 'TOR_RFP', label: '📄 Official TOR / RFP Document' },
-  { id: 'INVITATION_LETTER', label: '✉️ Client Invitation to Bid (LOI / Letter)' },
-  { id: 'PORTAL_LINK', label: '🌐 Tender Portal Reference / e-GP Publication' },
-  { id: 'CLIENT_EMAIL', label: '📧 Formal Client Procurement Email / Memo' },
-  { id: 'EXPRESSION_OF_INTEREST', label: '📑 Published EOI Notice' },
+const SBU_OPTIONS = [
+  { value: 'The i-Capital Institute', label: 'INST — The i-Capital Institute' },
+  { value: 'Investment Partners (IIP)', label: 'IIP — Investment Partners' },
+  { value: 'Digital & AI Solutions (DAS)', label: 'DAS — Digital & AI Solutions' },
+  { value: 'Cross Border Solutions (CBS)', label: 'CBS — Cross Border Solutions' },
 ]
 
-const BANNED_DUMMY_STRINGS = ['test', 'asdf', '123', 'none', 'na', 'fake', 'abc', 'xxx', 'sample', 'demo']
+const STAGE_OPTIONS = [
+  { label: '1. TOR / Go/No-Go', prob: 20 },
+  { label: '2. Proposal Drafting', prob: 40 },
+  { label: '3. Submitted / Review', prob: 60 },
+  { label: '4. Shortlisted / Defense', prob: 80 },
+  { label: '5. Won / Signed', prob: 100 },
+]
 
-export default function ProposalForm({
-  targetContext = null,
-  currentUser = 'ybeltalsemagn8899@gmail.com',
-  onSaved,
-  onClose,
-}) {
-  const [loading, setLoading] = useState(false)
-  const [uploadingFile, setUploadingFile] = useState(false)
-  const [errorMsg, setErrorMsg] = useState('')
+const ORIGINATION_OPTIONS = [
+  'Public Tender / Newspaper / Portal',
+  'Direct Client Request / Invitation',
+  'Existing Client Expansion',
+  'Partner / Consortium Referral',
+  'Pre-Tender Lead Conversion',
+]
 
-  // Commercial Proposal Fields
-  const [formData, setFormData] = useState({
-    code: '',
-    client: '',
-    sbu: 'Institute',
-    product: 'Master Builder Leadership Development Program',
-    title: '',
-    deal_value: 1500000,
-    stage: '1. TOR / RFP Identified',
-    deadline: '',
-    commercial_owner_email: currentUser || 'ybeltalsemagn8899@gmail.com',
-    technical_lead_email: '',
-    next_action: 'Submit formal clarification request or review technical specifications',
-    notes: '',
-  })
+function generateProposalCode() {
+  const year = new Date().getFullYear()
+  const rand = Math.floor(1000 + Math.random() * 9000)
+  return `PROP-${year}-${rand}`
+}
 
-  // Mandatory Inception Evidence Fields
-  const [evidenceData, setEvidenceData] = useState({
-    evidence_type: 'TOR_RFP',
-    document_title: '',
-    file_url: '',
-    notes: '',
-  })
+async function safeInsertRow(table, rawPayload) {
+  const payload = { ...rawPayload }
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const { data, error } = await supabase.from(table).insert([payload]).select()
+    if (!error) return { data, error: null }
 
-  // File Upload & Anti-Deceit Attestation
-  const [attachedFile, setAttachedFile] = useState(null)
-  const [attestationConfirmed, setAttestationConfirmed] = useState(false)
+    const msg = error.message || ''
+    const pgrstMatch = msg.match(/Could not find the '([^']+)' column/i)
+    const pgMatch = msg.match(/column "([^"]+)" of relation/i)
+    const badCol = pgrstMatch?.[1] || pgMatch?.[1]
 
-  // Normalize initial SBU and auto-fill from targetContext
-  useEffect(() => {
-    const randomCode = `INST-2026-${Math.floor(100 + Math.random() * 900)}`
-
-    let initialSbu = 'Institute'
-    if (targetContext?.sbu) {
-      const s = targetContext.sbu.toLowerCase()
-      if (s.includes('cross') || s.includes('cbs') || s.includes('border')) initialSbu = 'CBS'
-      else if (s.includes('invest') || s.includes('iip')) initialSbu = 'IIP'
-      else if (s.includes('digital') || s.includes('das')) initialSbu = 'DAS'
-      else initialSbu = 'Institute'
+    if (badCol && Object.prototype.hasOwnProperty.call(payload, badCol)) {
+      delete payload[badCol]
+      continue
     }
-
-    const availableEngines = SBU_PRODUCT_ENGINES[initialSbu] || SBU_PRODUCT_ENGINES.Institute
-    const matchedProduct = availableEngines.includes(targetContext?.product || targetContext?.fit)
-      ? (targetContext.product || targetContext.fit)
-      : availableEngines[0]
-
-    setFormData({
-      code: targetContext?.code || randomCode,
-      client: targetContext?.client || targetContext?.name || targetContext?.client_name || '',
-      sbu: initialSbu,
-      product: matchedProduct,
-      title: targetContext?.title || (targetContext?.client || targetContext?.name ? `${targetContext.client || targetContext.name} Proposal` : ''),
-      deal_value: Number(targetContext?.deal_value || targetContext?.defaultValue || 1500000),
-      stage: targetContext?.stage || '1. TOR / RFP Identified',
-      deadline: targetContext?.deadline || '',
-      commercial_owner_email: currentUser || 'ybeltalsemagn8899@gmail.com',
-      technical_lead_email: '',
-      next_action: 'Review technical specifications and formulate proposal response plan',
-      notes: targetContext?.notes || '',
-    })
-  }, [targetContext, currentUser])
-
-  function handleSbuChange(newSbu) {
-    const engines = SBU_PRODUCT_ENGINES[newSbu] || []
-    setFormData((prev) => ({
-      ...prev,
-      sbu: newSbu,
-      product: engines[0] || '',
-    }))
+    return { data: null, error }
   }
+  return { data: null, error: { message: `Could not save record into ${table}.` } }
+}
 
-  // Strict Validation Checks
-  const clientValid = formData.client.trim().length >= 3
-  const titleValid = formData.title.trim().length >= 5
-  const valueValid = Number(formData.deal_value) > 0
+export default function ProposalForm({ userProfile, onClose, onSuccess }) {
+  const [proposalCode] = useState(() => generateProposalCode())
 
-  const docTitleClean = evidenceData.document_title.trim().toLowerCase()
-  const isDummyText = BANNED_DUMMY_STRINGS.some((d) => docTitleClean === d || docTitleClean.startsWith(d))
-  const refTitleValid = evidenceData.document_title.trim().length >= 6 && !isDummyText
+  // Section 1: Mandate & Client Basics
+  const [clientOrg, setClientOrg] = useState('')
+  const [mandateTitle, setMandateTitle] = useState('')
+  const [sbu, setSbu] = useState('The i-Capital Institute')
+  const [source, setSource] = useState('Public Tender / Newspaper / Portal')
 
-  const hasValidUrl =
-    evidenceData.file_url.trim().startsWith('http://') ||
-    evidenceData.file_url.trim().startsWith('https://')
-  const hasPhysicalFile = attachedFile !== null
-  const proofProvided = hasPhysicalFile || hasValidUrl
+  // Section 2: Financial & Timeline
+  const [dealValue, setDealValue] = useState('')
+  const [stage, setStage] = useState('1. TOR / Go/No-Go')
+  const [probability, setProbability] = useState(20)
+  const [deadline, setDeadline] = useState('')
+  const [goNoGo, setGoNoGo] = useState('Approved (Go)')
 
-  // Master Governance Lock
-  const isFormLocked = !clientValid || !titleValid || !valueValid || !refTitleValid || !proofProvided || !attestationConfirmed
+  // Section 3: Ownership & Governance
+  const [owner, setOwner] = useState(
+    () => userProfile?.full_name || userProfile?.email?.split('@')[0] || ''
+  )
+  const [initiatedBy, setInitiatedBy] = useState(
+    () => userProfile?.full_name || userProfile?.email?.split('@')[0] || ''
+  )
+  const [documentLink, setDocumentLink] = useState('')
+  const [notes, setNotes] = useState('')
 
-  async function handleFileUpload(file) {
-    if (!file) return null
-    setUploadingFile(true)
-    try {
-      const fileExt = file.name.split('.').pop()
-      const cleanFileName = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}.${fileExt}`
-      const filePath = `tender_inceptions/${cleanFileName}`
+  const [submitting, setSubmitting] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
+  const [successMsg, setSuccessMsg] = useState('')
 
-      const { error } = await supabase.storage
-        .from('deal-evidence')
-        .upload(filePath, file)
-
-      if (error) {
-        console.warn('Storage upload notice, falling back to local file reference:', error.message)
-        return `attachment://${file.name}`
-      }
-
-      const { data: urlData } = supabase.storage.from('deal-evidence').getPublicUrl(filePath)
-      return urlData?.publicUrl || filePath
-    } catch (err) {
-      console.error('File upload error:', err)
-      return `attachment://${file.name}`
-    } finally {
-      setUploadingFile(false)
-    }
+  function handleStageChange(nextStage) {
+    setStage(nextStage)
+    const match = STAGE_OPTIONS.find((s) => s.label === nextStage)
+    if (match) setProbability(match.prob)
   }
 
   async function handleSubmit(e) {
     e.preventDefault()
+    if (submitting || successMsg) return
+
     setErrorMsg('')
-
-    if (isFormLocked) {
-      setErrorMsg('Pipeline Governance Lock: You must upload an authentic document or valid URL, provide a genuine reference code, and sign the integrity declaration.')
-      return
-    }
-
-    setLoading(true)
+    setSubmitting(true)
 
     try {
-      let finalFileUrl = evidenceData.file_url.trim()
+      const cleanClient = clientOrg.trim()
+      const cleanTitle = mandateTitle.trim()
+      const cleanOwner = owner.trim() || userProfile?.email || 'BD Officer'
+      const cleanInitiator = initiatedBy.trim() || cleanOwner
+      const numericVal = parseFloat(String(dealValue).replace(/[^0-9.]/g, '')) || 0
 
-      if (attachedFile) {
-        const uploadedUrl = await handleFileUpload(attachedFile)
-        if (uploadedUrl) finalFileUrl = uploadedUrl
+      const payload = {
+        proposal_code: proposalCode,
+        client: cleanClient,
+        client_organization: cleanClient,
+        title: cleanTitle,
+        opportunity_title: cleanTitle,
+        sbu,
+        lead_source: source,
+        deal_value: numericVal,
+        estimated_value: numericVal,
+        stage,
+        status: stage.includes('Won') ? 'Won' : 'Active',
+        probability: Number(probability) || 20,
+        deadline: deadline || null,
+        submission_deadline: deadline || null,
+        go_no_go: goNoGo,
+        owner: cleanOwner,
+        initiated_by: cleanInitiator,
+        created_by: cleanInitiator,
+        document_link: documentLink.trim() || null,
+        notes: notes.trim() || null,
       }
 
-      const targetValue = Number(formData.deal_value) || 0
-      const calculatedProbability = formData.stage.includes('Defense') ? 60 : 30
-      const defaultNextDueDate = formData.deadline || new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+      const res = await safeInsertRow('opportunities', payload)
+      if (res.error) throw new Error(res.error.message)
 
-      // 1. Opportunities Payload with Strict Financial Metric Separation & Human Accountability
-      const opportunityPayload = {
-        code: formData.code.trim() || `INST-2026-${Math.floor(100 + Math.random() * 900)}`,
-        client: formData.client.trim(),
-        client_name: formData.client.trim(),
-        sbu: formData.sbu,
-        product: formData.product.trim(),
-        title: formData.title.trim() || `${formData.client} Proposal`,
-        
-        // Non-interchangeable financial measures
-        deal_value: targetValue,
-        submitted_proposal_value: targetValue,
-        win_probability_pct: calculatedProbability,
-        awarded_contract_value: formData.stage.includes('Won') ? targetValue : 0,
-        recognized_revenue: 0,
-        cash_collected: 0,
-        
-        stage: formData.stage || '1. TOR / RFP Identified',
-        deadline: formData.deadline || null,
-        submission_deadline: formData.deadline || null,
-        notes: formData.notes.trim(),
-        
-        // Human accountability and governance tracking
-        commercial_owner_email: formData.commercial_owner_email || currentUser || 'ybeltalsemagn8899@gmail.com',
-        technical_lead_email: formData.technical_lead_email.trim() || 'Dr. Gemechu Waktola / Lead SME',
-        next_action: formData.next_action.trim(),
-        next_action_due_date: defaultNextDueDate,
-        last_authorized_by: currentUser || 'ybeltalsemagn8899@gmail.com',
-        
-        alert_48h_sent: false,
-        evidence_status: 'Verified',
-        last_evidence_title: evidenceData.document_title.trim(),
-        last_evidence_url: finalFileUrl || null,
-      }
+      const confirmText = `✓ Registered ${proposalCode} (${cleanClient} — ${cleanTitle}) into Deals & Proposals.`
+      setSuccessMsg(confirmText)
+      setSubmitting(false)
+      onSuccess?.(confirmText)
 
-      const { data: newDeal, error: dealError } = await supabase
-        .from('opportunities')
-        .insert([opportunityPayload])
-        .select()
-        .single()
-
-      if (dealError) throw dealError
-
-      // 2. Insert Mandatory Evidence Locker Entry
-      const evidencePayload = {
-        opportunity_id: newDeal.id,
-        stage_name: formData.stage || '1. TOR / RFP Identified',
-        evidence_type: evidenceData.evidence_type,
-        document_title: evidenceData.document_title.trim(),
-        file_url: finalFileUrl || null,
-        notes: `Mandatory tender proof verified by ${currentUser}. ${evidenceData.notes.trim()}`,
-        verified_by: currentUser || 'ybeltalsemagn8899@gmail.com',
-      }
-
-      await supabase.from('deal_evidence').insert([evidencePayload])
-
-      // 3. Write Immutable Audit Trail Entry
-      const auditPayload = {
-        opportunity_id: newDeal.id,
-        user_email: currentUser || 'ybeltalsemagn8899@gmail.com',
-        action: 'PROPOSAL_REGISTERED_WITH_STRICT_EVIDENCE',
-        from_stage: 'Inception',
-        to_stage: formData.stage || '1. TOR / RFP Identified',
-        evidence_summary: `${evidenceData.evidence_type}: ${evidenceData.document_title.trim()} (${formData.sbu} - ${formData.product}) | Owner: ${formData.commercial_owner_email}`,
-      }
-
-      await supabase.from('deal_governance_logs').insert([auditPayload])
-
-      onSaved?.(newDeal)
+      setTimeout(() => {
+        onClose?.()
+      }, 850)
     } catch (err) {
-      console.error('Submission failed:', err)
-      setErrorMsg(err.message || 'Failed to register opportunity. Please check required fields.')
-    } finally {
-      setLoading(false)
+      setErrorMsg(err.message || 'Could not register proposal mandate.')
+      setSubmitting(false)
     }
   }
 
-  const currentProductOptions = SBU_PRODUCT_ENGINES[formData.sbu] || SBU_PRODUCT_ENGINES.Institute
+  const labelStyle = {
+    display: 'block',
+    fontSize: 11,
+    fontWeight: 700,
+    color: BRAND.deepBlue,
+    marginBottom: 4,
+  }
+
+  const inputStyle = {
+    width: '100%',
+    padding: '9px 11px',
+    borderRadius: 8,
+    border: `1px solid ${BRAND.border}`,
+    fontSize: 13,
+    color: BRAND.deepBlue,
+    background: BRAND.white,
+  }
+
+  const sectionStyle = {
+    background: BRAND.canvas,
+    border: `1px solid ${BRAND.border}`,
+    borderRadius: 10,
+    padding: '14px 16px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 12,
+  }
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {/* Clean Identifier Strip */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 8,
+          background: BRAND.lightBlueTint,
+          border: `1px solid ${BRAND.lightBlueBorder}`,
+          borderRadius: 10,
+          padding: '9px 14px',
+        }}
+      >
+        <div>
+          <div style={{ fontSize: 9.5, fontWeight: 700, color: BRAND.lightBlue, letterSpacing: '0.5px' }}>
+            PROPOSAL REFERENCE
+          </div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
+            {proposalCode}
+          </div>
+        </div>
+        <span style={{ fontSize: 11, color: BRAND.textMuted, fontWeight: 600 }}>
+          Fill the 3 quick steps below — all fields stay editable later
+        </span>
+      </div>
+
       {errorMsg && (
         <div
+          role="alert"
           style={{
-            background: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#b91c1c',
-            padding: '10px 14px',
+            background: BRAND.orangeTint,
+            border: `1px solid ${BRAND.orangeBorder}`,
+            color: BRAND.deepBlue,
+            padding: '10px 12px',
             borderRadius: 8,
             fontSize: 12,
-            fontWeight: 700,
-            lineHeight: 1.4,
+            fontWeight: 600,
           }}
         >
           ⚠️ {errorMsg}
         </div>
       )}
 
-      {/* Account & SBU Tier */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.8fr 1.2fr', gap: 12 }}>
-        <div>
-          <label style={{ display: 'block', fontSize: 11, fontWeight: 800, color: '#475569', marginBottom: 4 }}>
-            Client Account / Procuring Entity *
-          </label>
-          <input
-            type="text"
-            required
-            placeholder="e.g., Commercial Bank of Ethiopia (CBE)"
-            value={formData.client}
-            onChange={(e) => setFormData({ ...formData, client: e.target.value })}
-            style={{
-              width: '100%',
-              padding: '8px 10px',
-              borderRadius: 6,
-              border: clientValid ? '1px solid #cbd5e1' : '1px solid #f87171',
-              fontSize: 12,
-              fontWeight: 700,
-              boxSizing: 'border-box',
-            }}
-          />
-        </div>
-
-        <div>
-          <label style={{ display: 'block', fontSize: 11, fontWeight: 800, color: '#475569', marginBottom: 4 }}>
-            Strategic SBU *
-          </label>
-          <select
-            value={formData.sbu}
-            onChange={(e) => handleSbuChange(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '8px 10px',
-              borderRadius: 6,
-              border: '1px solid #cbd5e1',
-              fontSize: 12,
-              fontWeight: 700,
-              background: '#fff',
-              boxSizing: 'border-box',
-              cursor: 'pointer',
-            }}
-          >
-            <option value="Institute">The i-Capital Institute</option>
-            <option value="CBS">Cross Border Solutions (CBS)</option>
-            <option value="IIP">Investment Partners (IIP)</option>
-            <option value="DAS">Digital &amp; AI Solutions (DAS)</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Dynamic Catalogue Product / Route Engine Dropdown */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 12 }}>
-        <div>
-          <label style={{ display: 'block', fontSize: 11, fontWeight: 800, color: '#475569', marginBottom: 4 }}>
-            Catalogue Product / Route Engine * ({formData.sbu})
-          </label>
-          <select
-            value={formData.product}
-            onChange={(e) => setFormData({ ...formData, product: e.target.value })}
-            style={{
-              width: '100%',
-              padding: '8px 10px',
-              borderRadius: 6,
-              border: '1px solid #0284c7',
-              background: '#f0f9ff',
-              fontSize: 12,
-              fontWeight: 700,
-              color: '#0369a1',
-              boxSizing: 'border-box',
-              cursor: 'pointer',
-            }}
-          >
-            {currentProductOptions.map((prod) => (
-              <option key={prod} value={prod}>
-                {prod}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label style={{ display: 'block', fontSize: 11, fontWeight: 800, color: '#475569', marginBottom: 4 }}>
-            Proposal Scope Title *
-          </label>
-          <input
-            type="text"
-            required
-            placeholder="e.g., Executive Leadership &amp; Transformation Program"
-            value={formData.title}
-            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-            style={{
-              width: '100%',
-              padding: '8px 10px',
-              borderRadius: 6,
-              border: titleValid ? '1px solid #cbd5e1' : '1px solid #f87171',
-              fontSize: 12,
-              fontWeight: 700,
-              boxSizing: 'border-box',
-            }}
-          />
-        </div>
-      </div>
-
-      {/* Commercial Value & Submission Deadline */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        <div>
-          <label style={{ display: 'block', fontSize: 11, fontWeight: 800, color: '#475569', marginBottom: 4 }}>
-            Commercial Deal Value (ETB) *
-          </label>
-          <input
-            type="number"
-            required
-            min="1"
-            step="1000"
-            value={formData.deal_value}
-            onChange={(e) => setFormData({ ...formData, deal_value: e.target.value })}
-            style={{
-              width: '100%',
-              padding: '8px 10px',
-              borderRadius: 6,
-              border: '1px solid #cbd5e1',
-              fontSize: 12,
-              fontWeight: 800,
-              color: '#166534',
-              boxSizing: 'border-box',
-            }}
-          />
-        </div>
-
-        <div>
-          <label style={{ display: 'block', fontSize: 11, fontWeight: 800, color: '#475569', marginBottom: 4 }}>
-            Submission Deadline
-          </label>
-          <input
-            type="date"
-            value={formData.deadline}
-            onChange={(e) => setFormData({ ...formData, deadline: e.target.value })}
-            style={{
-              width: '100%',
-              padding: '8px 10px',
-              borderRadius: 6,
-              border: '1px solid #cbd5e1',
-              fontSize: 12,
-              boxSizing: 'border-box',
-            }}
-          />
-        </div>
-      </div>
-
-      {/* Human Accountability: Assigned Owners & Action Gating */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        <div>
-          <label style={{ display: 'block', fontSize: 11, fontWeight: 800, color: '#475569', marginBottom: 4 }}>
-            Commercial Relationship Owner *
-          </label>
-          <input
-            type="email"
-            required
-            value={formData.commercial_owner_email}
-            onChange={(e) => setFormData({ ...formData, commercial_owner_email: e.target.value })}
-            style={{
-              width: '100%',
-              padding: '8px 10px',
-              borderRadius: 6,
-              border: '1px solid #cbd5e1',
-              fontSize: 12,
-              boxSizing: 'border-box',
-            }}
-          />
-        </div>
-
-        <div>
-          <label style={{ display: 'block', fontSize: 11, fontWeight: 800, color: '#475569', marginBottom: 4 }}>
-            Designated Technical Lead / Expert Lead
-          </label>
-          <input
-            type="text"
-            placeholder="e.g., Dr. Gemechu Waktola / Lead SME"
-            value={formData.technical_lead_email}
-            onChange={(e) => setFormData({ ...formData, technical_lead_email: e.target.value })}
-            style={{
-              width: '100%',
-              padding: '8px 10px',
-              borderRadius: 6,
-              border: '1px solid #cbd5e1',
-              fontSize: 12,
-              boxSizing: 'border-box',
-            }}
-          />
-        </div>
-      </div>
-
-      {/* Next Milestone Action */}
-      <div>
-        <label style={{ display: 'block', fontSize: 11, fontWeight: 800, color: '#475569', marginBottom: 4 }}>
-          Next Immediate Milestone Action *
-        </label>
-        <input
-          type="text"
-          required
-          placeholder="e.g., Conduct stakeholder alignment session or submit formal clarification questions"
-          value={formData.next_action}
-          onChange={(e) => setFormData({ ...formData, next_action: e.target.value })}
-          style={{
-            width: '100%',
-            padding: '8px 10px',
-            borderRadius: 6,
-            border: '1px solid #cbd5e1',
-            fontSize: 12,
-            boxSizing: 'border-box',
-          }}
-        />
-      </div>
-
-      {/* STRICT INCEPTION EVIDENCE LOCKER */}
-      <div
-        style={{
-          background: 'linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%)',
-          border: '1.5px solid #86efac',
-          borderRadius: 10,
-          padding: 16,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ fontSize: 16 }}>🛡️</span>
-            <span style={{ fontSize: 12, fontWeight: 900, color: '#166534', letterSpacing: '0.4px' }}>
-              MANDATORY INCEPTION EVIDENCE
-            </span>
-          </div>
-          <span
-            style={{
-              fontSize: 9,
-              fontWeight: 800,
-              background: '#dc2626',
-              color: '#ffffff',
-              padding: '2px 8px',
-              borderRadius: 10,
-              textTransform: 'uppercase',
-            }}
-          >
-            Strict Lock Active
-          </span>
-        </div>
-
-        <div style={{ fontSize: 11, color: '#166534', lineHeight: 1.4 }}>
-          To prevent phantom forecasting and pipeline inflation, verifiable proof of solicitation is strictly required. Generic placeholder text is automatically blocked.
-        </div>
-
-        {/* Dynamic Verification Progress Checklist */}
+      {successMsg && (
         <div
+          role="status"
           style={{
-            background: '#ffffff',
+            background: BRAND.lightBlueTint,
+            border: `1px solid ${BRAND.lightBlueBorder}`,
+            color: BRAND.deepBlue,
+            padding: '11px 14px',
             borderRadius: 8,
-            border: '1px solid #bbf7d0',
-            padding: '10px 14px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 6,
-            fontSize: 11,
+            fontSize: 12.5,
+            fontWeight: 700,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: refTitleValid ? '#15803d' : '#94a3b8' }}>
-            <span>{refTitleValid ? '✓' : '○'}</span>
-            <span>Document Reference Code / Email Title (Minimum 6 characters, no test placeholder text)</span>
+          {successMsg} Closing…
+        </div>
+      )}
+
+      {/* SECTION 1: MANDATE & CLIENT BASICS */}
+      <div style={sectionStyle}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.deepBlue, letterSpacing: '0.4px', textTransform: 'uppercase' }}>
+          1. Mandate &amp; Client Basics
+        </div>
+
+        <div className="icap-form-grid-2">
+          <div>
+            <label style={labelStyle}>Client / Procuring Organization *</label>
+            <input
+              type="text"
+              required
+              disabled={submitting || Boolean(successMsg)}
+              value={clientOrg}
+              onChange={(e) => setClientOrg(e.target.value)}
+              placeholder="e.g., Dashen Bank S.C. / Ministry of Finance"
+              style={inputStyle}
+            />
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: proofProvided ? '#15803d' : '#94a3b8' }}>
-            <span>{proofProvided ? '✓' : '○'}</span>
-            <span>Proof of Solicitation Attached: Upload document file (PDF/Doc) OR provide verifiable URL</span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: attestationConfirmed ? '#15803d' : '#94a3b8' }}>
-            <span>{attestationConfirmed ? '✓' : '○'}</span>
-            <span>Signed Institutional Commercial Governance Declaration</span>
+          <div>
+            <label style={labelStyle}>Strategic Business Unit (SBU) *</label>
+            <select
+              disabled={submitting || Boolean(successMsg)}
+              value={sbu}
+              onChange={(e) => setSbu(e.target.value)}
+              style={inputStyle}
+            >
+              {SBU_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 2fr', gap: 10 }}>
+        <div className="icap-form-grid-2">
           <div>
-            <label style={{ display: 'block', fontSize: 10, fontWeight: 800, color: '#15803d', marginBottom: 4 }}>
-              Evidence Category *
-            </label>
+            <label style={labelStyle}>Proposal / Mandate Title *</label>
+            <input
+              type="text"
+              required
+              disabled={submitting || Boolean(successMsg)}
+              value={mandateTitle}
+              onChange={(e) => setMandateTitle(e.target.value)}
+              placeholder="e.g., Executive Leadership & Coaching Program"
+              style={inputStyle}
+            />
+          </div>
+
+          <div>
+            <label style={labelStyle}>Origination Source</label>
             <select
-              value={evidenceData.evidence_type}
-              onChange={(e) => setEvidenceData({ ...evidenceData, evidence_type: e.target.value })}
-              style={{
-                width: '100%',
-                padding: '7px 8px',
-                borderRadius: 6,
-                border: '1px solid #86efac',
-                fontSize: 11,
-                fontWeight: 700,
-                background: '#ffffff',
-                boxSizing: 'border-box',
-              }}
+              disabled={submitting || Boolean(successMsg)}
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+              style={inputStyle}
             >
-              {INCEPTION_EVIDENCE_TYPES.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
+              {ORIGINATION_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* SECTION 2: FINANCIAL & TIMELINE */}
+      <div style={sectionStyle}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.deepBlue, letterSpacing: '0.4px', textTransform: 'uppercase' }}>
+          2. Financial Value &amp; Stage Timeline
+        </div>
+
+        <div className="icap-form-grid-3">
+          <div>
+            <label style={labelStyle}>Estimated Value (ETB) *</label>
+            <input
+              type="number"
+              min="0"
+              required
+              disabled={submitting || Boolean(successMsg)}
+              value={dealValue}
+              onChange={(e) => setDealValue(e.target.value)}
+              placeholder="e.g., 2500000"
+              style={inputStyle}
+            />
+          </div>
+
+          <div>
+            <label style={labelStyle}>Current Pipeline Stage *</label>
+            <select
+              disabled={submitting || Boolean(successMsg)}
+              value={stage}
+              onChange={(e) => handleStageChange(e.target.value)}
+              style={inputStyle}
+            >
+              {STAGE_OPTIONS.map((st) => (
+                <option key={st.label} value={st.label}>
+                  {st.label} ({st.prob}%)
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: 10, fontWeight: 800, color: '#15803d', marginBottom: 4 }}>
-              Document Reference Code / Email Subject *
-            </label>
+            <label style={labelStyle}>Submission Deadline</label>
+            <input
+              type="date"
+              disabled={submitting || Boolean(successMsg)}
+              value={deadline}
+              onChange={(e) => setDeadline(e.target.value)}
+              style={inputStyle}
+            />
+          </div>
+        </div>
+
+        <div className="icap-form-grid-2">
+          <div>
+            <label style={labelStyle}>Go / No-Go Decision</label>
+            <select
+              disabled={submitting || Boolean(successMsg)}
+              value={goNoGo}
+              onChange={(e) => setGoNoGo(e.target.value)}
+              style={inputStyle}
+            >
+              <option value="Approved (Go)">Approved (Go)</option>
+              <option value="Pending Review">Pending Review</option>
+            </select>
+          </div>
+
+          <div>
+            <label style={labelStyle}>Win Probability (%)</label>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              disabled={submitting || Boolean(successMsg)}
+              value={probability}
+              onChange={(e) => setProbability(e.target.value)}
+              style={inputStyle}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* SECTION 3: OWNERSHIP & GOVERNANCE */}
+      <div style={sectionStyle}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.deepBlue, letterSpacing: '0.4px', textTransform: 'uppercase' }}>
+          3. Ownership &amp; Supporting Context
+        </div>
+
+        <div className="icap-form-grid-2">
+          <div>
+            <label style={labelStyle}>Proposal Lead / Owner *</label>
             <input
               type="text"
               required
-              placeholder="e.g., CBE/PROC/RFP/2026/088 or Letter Ref: MIG/HR/04-26"
-              value={evidenceData.document_title}
-              onChange={(e) => setEvidenceData({ ...evidenceData, document_title: e.target.value })}
-              style={{
-                width: '100%',
-                padding: '7px 10px',
-                borderRadius: 6,
-                border: refTitleValid ? '1px solid #86efac' : '1.5px solid #f87171',
-                fontSize: 11,
-                fontWeight: 700,
-                background: '#ffffff',
-                boxSizing: 'border-box',
-              }}
+              disabled={submitting || Boolean(successMsg)}
+              value={owner}
+              onChange={(e) => setOwner(e.target.value)}
+              placeholder="Officer Full Name"
+              style={inputStyle}
             />
           </div>
-        </div>
 
-        {/* Physical Document File Upload Field */}
-        <div>
-          <label style={{ display: 'block', fontSize: 10, fontWeight: 800, color: '#15803d', marginBottom: 4 }}>
-            Option A: Attach Physical Document / PDF Scan *
-          </label>
-          <div
-            style={{
-              border: attachedFile ? '1.5px solid #16a34a' : '1.5px dashed #86efac',
-              background: '#ffffff',
-              borderRadius: 6,
-              padding: '10px 12px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
+          <div>
+            <label style={labelStyle}>Initiated By</label>
             <input
-              type="file"
-              accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
-              onChange={(e) => {
-                if (e.target.files && e.target.files[0]) {
-                  setAttachedFile(e.target.files[0])
-                }
-              }}
-              style={{ fontSize: 11, color: '#334155' }}
+              type="text"
+              disabled={submitting || Boolean(successMsg)}
+              value={initiatedBy}
+              onChange={(e) => setInitiatedBy(e.target.value)}
+              placeholder="Name of person who sourced this bid"
+              style={inputStyle}
             />
-            {attachedFile && (
-              <span style={{ fontSize: 10, fontWeight: 800, color: '#16a34a' }}>
-                ✓ {attachedFile.name} ({(attachedFile.size / 1024).toFixed(1)} KB)
-              </span>
-            )}
           </div>
         </div>
 
-        {/* Alternative URL Link Field */}
         <div>
-          <label style={{ display: 'block', fontSize: 10, fontWeight: 800, color: '#15803d', marginBottom: 4 }}>
-            Option B: Or Direct Verifiable Link (Google Drive / e-GP Tender Portal URL) *
-          </label>
+          <label style={labelStyle}>TOR / Proposal Folder Link (Optional)</label>
           <input
             type="url"
-            placeholder="https://drive.google.com/... or https://egp.ppa.gov.et/..."
-            value={evidenceData.file_url}
-            onChange={(e) => setEvidenceData({ ...evidenceData, file_url: e.target.value })}
-            style={{
-              width: '100%',
-              padding: '7px 10px',
-              borderRadius: 6,
-              border: hasValidUrl ? '1px solid #16a34a' : '1px solid #86efac',
-              fontSize: 11,
-              background: '#ffffff',
-              boxSizing: 'border-box',
-            }}
+            disabled={submitting || Boolean(successMsg)}
+            value={documentLink}
+            onChange={(e) => setDocumentLink(e.target.value)}
+            placeholder="https://drive.google.com/..."
+            style={inputStyle}
           />
         </div>
 
-        {/* Institutional Attestation */}
-        <label
+        <div>
+          <label style={labelStyle}>Key Notes / Bid Strategy (Optional)</label>
+          <textarea
+            rows={2}
+            disabled={submitting || Boolean(successMsg)}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Scope highlights, bid bond requirement, or partner alignment..."
+            style={inputStyle}
+          />
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, paddingTop: 4 }}>
+        <button
+          type="button"
+          className="crm-btn-secondary"
+          disabled={submitting}
+          onClick={() => onClose?.()}
           style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: 8,
-            fontSize: 11,
-            color: '#14532d',
-            cursor: 'pointer',
-            borderTop: '1px solid #bbf7d0',
-            paddingTop: 10,
-            marginTop: 4,
+            padding: '10px 16px',
+            borderRadius: 8,
+            border: `1px solid ${BRAND.border}`,
+            background: BRAND.white,
+            color: BRAND.deepBlue,
+            fontSize: 12.5,
+            fontWeight: 700,
+            cursor: submitting ? 'not-allowed' : 'pointer',
           }}
         >
-          <input
-            type="checkbox"
-            checked={attestationConfirmed}
-            onChange={(e) => setAttestationConfirmed(e.target.checked)}
-            style={{ marginTop: 2 }}
-          />
-          <span>
-            <strong>Institutional Integrity Attestation:</strong> I confirm that this tender/solicitation is authentic, actively issued by the procuring client, and supported by the attached evidence for executive audit.
-          </span>
-        </label>
-      </div>
+          Cancel
+        </button>
 
-      {/* Scope Deliverables & Notes */}
-      <div>
-        <label style={{ display: 'block', fontSize: 11, fontWeight: 800, color: '#475569', marginBottom: 4 }}>
-          Scope Deliverables &amp; Additional Notes
-        </label>
-        <textarea
-          rows={2}
-          placeholder="Key deliverables, committee notes, or initial compliance observations..."
-          value={formData.notes}
-          onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+        <button
+          type="submit"
+          disabled={submitting || Boolean(successMsg)}
           style={{
-            width: '100%',
-            padding: '8px 10px',
-            borderRadius: 6,
-            border: '1px solid #cbd5e1',
-            fontSize: 12,
-            boxSizing: 'border-box',
-            resize: 'none',
+            padding: '10px 20px',
+            borderRadius: 8,
+            border: 'none',
+            background: BRAND.deepBlue,
+            color: BRAND.white,
+            fontSize: 12.5,
+            fontWeight: 700,
+            cursor: submitting || successMsg ? 'not-allowed' : 'pointer',
           }}
-        />
-      </div>
-
-      {/* Footer Controls */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8, borderTop: '1px solid #f1f5f9' }}>
-        <div style={{ fontSize: 11, fontWeight: 800, color: isFormLocked ? '#dc2626' : '#15803d' }}>
-          {isFormLocked ? '🔒 Pipeline Locked (Complete Evidence Above)' : '🔓 Evidence Verified — Ready to Register'}
-        </div>
-
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              padding: '8px 16px',
-              borderRadius: 6,
-              border: '1px solid #cbd5e1',
-              background: '#ffffff',
-              color: '#475569',
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            Cancel
-          </button>
-
-          <button
-            type="submit"
-            disabled={isFormLocked || loading || uploadingFile}
-            style={{
-              padding: '9px 24px',
-              borderRadius: 6,
-              border: 'none',
-              background: isFormLocked
-                ? '#94a3b8'
-                : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-              color: '#ffffff',
-              fontSize: 12,
-              fontWeight: 900,
-              cursor: isFormLocked ? 'not-allowed' : 'pointer',
-              boxShadow: isFormLocked ? 'none' : '0 4px 12px rgba(16, 185, 129, 0.35)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <span>{isFormLocked ? '🔒' : '🛡️'}</span>
-            <span>{loading ? 'Verifying & Registering…' : 'Verify & Register Proposal →'}</span>
-          </button>
-        </div>
+        >
+          {submitting
+            ? 'Saving Mandate…'
+            : successMsg
+            ? '✓ Saved!'
+            : '✓ Register Proposal Mandate'}
+        </button>
       </div>
     </form>
   )
