@@ -1,8 +1,7 @@
 /**
- * THE i-CAPITAL AFRICA INSTITUTE — WIN RATE VENN DIAGRAM & STAGE VELOCITY
+ * THE i-CAPITAL AFRICA INSTITUTE — WIN RATE PIE CHART & STAGE VELOCITY
  * iCapGrid CRM • Calm 3-Color Executive Visual Analytics (#253E5E, #4A7DBC, #F78019).
- * Replaces plain KPI boxes with:
- * 1. Interactive SVG Decision-Scope Venn Diagram (In-Flight vs. Under Review vs. Concluded vs. Won)
+ * 1. Interactive SVG Pipeline Outcome Pie Chart (Signed Won, Under Review, In-Flight Prep, Lost)
  * 2. Animated SVG Win-Rate Donut Ring + 4-Node Stage Velocity & Dwell Timeline
  */
 
@@ -83,10 +82,30 @@ function classifyDeal(deal) {
   return 'tor_intake'
 }
 
+function polarToCartesian(cx, cy, radius, angleInDegrees) {
+  const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0
+  return {
+    x: cx + radius * Math.cos(angleInRadians),
+    y: cy + radius * Math.sin(angleInRadians),
+  }
+}
+
+function describePieSlice(cx, cy, radius, startAngle, endAngle) {
+  const start = polarToCartesian(cx, cy, radius, startAngle)
+  const end = polarToCartesian(cx, cy, radius, endAngle)
+  const largeArcFlag = endAngle - startAngle > 180 ? '1' : '0'
+  return [
+    'M', cx, cy,
+    'L', start.x, start.y,
+    'A', radius, radius, 0, largeArcFlag, 1, end.x, end.y,
+    'Z',
+  ].join(' ')
+}
+
 export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
   const [deals, setDeals] = useState([])
   const [loading, setLoading] = useState(true)
-  const [activeZone, setActiveZone] = useState('won') // 'inflight' | 'review' | 'concluded' | 'won'
+  const [activeSlice, setActiveSlice] = useState('won') // 'won' | 'review' | 'inflight' | 'lost'
 
   useEffect(() => {
     let mounted = true
@@ -200,7 +219,7 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
     const inFlightTotal = activePrep + underReview
     const winRatePct = concluded > 0 ? Math.round((won / concluded) * 100) : 0
     const avgDwell = dwellCount > 0 ? Math.round(dwellSum / dwellCount) : 0
-    const totalTracked = Math.max(won + lost + underReview + activePrep, 1)
+    const totalPieDeals = won + underReview + activePrep + lost
 
     return {
       won,
@@ -214,39 +233,65 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
       activePrep,
       inFlightTotal,
       avgDwell,
-      totalTracked,
+      totalPieDeals,
     }
   }, [deals, activeSbuFilter])
 
-  const zoneMeta = useMemo(
-    () => ({
-      inflight: {
-        title: 'Active TOR & Proposal Drafting',
-        count: stats.activePrep,
-        dot: BRAND.lightBlue,
-        detail: `${stats.torIntake} in TOR / Go-No-Go + ${stats.drafting} in Proposal Drafting. Excluded from Win Rate until formally decided.`,
-      },
-      review: {
-        title: 'Submitted / Under Client Review (Decision Bridge)',
-        count: stats.underReview,
-        dot: BRAND.lightBlue,
-        detail: `Submitted bids awaiting client evaluation. Kept outside the Win Rate denominator so pending bids never artificially depress win rate.`,
-      },
-      concluded: {
-        title: 'Concluded Client Decisions (Denominator)',
-        count: stats.concluded,
-        dot: BRAND.deepBlue,
-        detail: `${stats.won} Won + ${stats.lost} Lost (${stats.cancelled} Cancelled excluded). Forms the exact governance denominator.`,
-      },
-      won: {
-        title: 'Signed Wins (Numerator)',
+  const pieSlices = useMemo(() => {
+    const raw = [
+      {
+        id: 'won',
+        label: 'Signed Won',
         count: stats.won,
-        dot: BRAND.orange,
+        color: BRAND.orange,
+        labelTextColor: BRAND.white,
         detail: `${stats.won} of ${stats.concluded} concluded mandates converted into signed contracts (${stats.winRatePct}% True Decision Win Rate).`,
       },
-    }),
-    [stats]
-  )
+      {
+        id: 'review',
+        label: 'Submitted / Under Review',
+        count: stats.underReview,
+        color: BRAND.lightBlue,
+        labelTextColor: BRAND.white,
+        detail: `Submitted bids awaiting client evaluation. Excluded from the Win Rate denominator until formally decided.`,
+      },
+      {
+        id: 'inflight',
+        label: 'In-Flight Prep (TOR & Drafting)',
+        count: stats.activePrep,
+        color: '#C7DAF0',
+        labelTextColor: BRAND.deepBlue,
+        detail: `${stats.torIntake} in TOR / Go-No-Go + ${stats.drafting} in Proposal Drafting. Active pipeline not yet submitted.`,
+      },
+      {
+        id: 'lost',
+        label: 'Lost Decisions',
+        count: stats.lost,
+        color: BRAND.deepBlue,
+        labelTextColor: BRAND.white,
+        detail: `${stats.lost} concluded bid${stats.lost === 1 ? '' : 's'} not awarded. Combined with Signed Won (${stats.concluded} total) to calculate true win rate.`,
+      },
+    ]
+
+    const total = stats.totalPieDeals
+    let runningAngle = 0
+
+    return raw.map((item) => {
+      const pct = total > 0 ? (item.count / total) * 100 : 0
+      const sweep = total > 0 ? (item.count / total) * 360 : 0
+      const startAngle = runningAngle
+      const endAngle = runningAngle + sweep
+      runningAngle = endAngle
+
+      return {
+        ...item,
+        pct,
+        startAngle,
+        endAngle,
+        midAngle: startAngle + sweep / 2,
+      }
+    })
+  }, [stats])
 
   if (loading) {
     return (
@@ -261,16 +306,22 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
           fontSize: 12.5,
         }}
       >
-        Rendering Win Rate Venn &amp; Stage Velocity…
+        Rendering Win Rate Pie Chart &amp; Stage Velocity…
       </div>
     )
   }
 
-  // Donut Ring SVG math
+  // Pie Chart geometry
+  const pieCx = 108
+  const pieCy = 108
+  const pieR = 88
+  const nonZeroSlices = pieSlices.filter((s) => s.count > 0)
+  const currentInspector = pieSlices.find((s) => s.id === activeSlice) || pieSlices[0]
+
+  // Donut Ring geometry (Right card)
   const radius = 52
   const circumference = 2 * Math.PI * radius
   const dashOffset = circumference * (1 - Math.min(100, Math.max(0, stats.winRatePct)) / 100)
-  const currentInspector = zoneMeta[activeZone] || zoneMeta.won
 
   const velocityNodes = [
     { step: '01', label: 'TOR / Intake', count: stats.torIntake, color: BRAND.lightBlue },
@@ -288,7 +339,7 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
       }}
     >
       {/* ====================================================================
-          LEFT CARD: INTERACTIVE DECISION-SCOPE VENN DIAGRAM (SVG)
+          LEFT CARD: INTERACTIVE PIPELINE DECISION PIE CHART (SVG)
       ==================================================================== */}
       <div
         className="crm-hover-card"
@@ -300,16 +351,16 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          gap: 14,
+          gap: 16,
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
           <div>
             <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: BRAND.deepBlue, fontFamily: BRAND.fontHeading }}>
-              Decision-Scope Venn Diagram
+              Pipeline Decision Mix (Pie Chart)
             </h3>
             <div style={{ fontSize: 11.5, color: BRAND.textMuted, marginTop: 3 }}>
-              Hover or click any region to inspect how pending bids separate from concluded decisions
+              Hover or click any slice to inspect bid share across concluded and open stages
             </div>
           </div>
           <span
@@ -323,219 +374,186 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
               borderRadius: 999,
             }}
           >
-            Won ÷ Concluded
+            {stats.totalPieDeals} Tracked Bids
           </span>
         </div>
 
-        {/* Interactive Calm 3-Color SVG Venn Diagram */}
-        <div style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
-          <svg
-            viewBox="0 0 460 226"
-            role="img"
-            aria-label="Decision-Scope Venn Diagram comparing In-Flight Pipeline, Under Review, Concluded Decisions, and Signed Wins"
-            style={{ width: '100%', maxWidth: 460, height: 'auto', overflow: 'visible' }}
-          >
-            {/* Left Circle: Active / In-Flight Pipeline (Light Blue) */}
-            <g
-              onMouseEnter={() => setActiveZone('inflight')}
-              onClick={() => setActiveZone('inflight')}
-              style={{ cursor: 'pointer' }}
+        {/* Pie Chart + Interactive Legend Side-by-Side */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 20,
+          }}
+        >
+          <div style={{ flex: '0 0 auto', margin: '0 auto' }}>
+            <svg
+              width="216"
+              height="216"
+              viewBox="0 0 216 216"
+              role="img"
+              aria-label="Pipeline Decision Pie Chart showing Signed Won, Submitted Under Review, In-Flight Prep, and Lost counts"
+              style={{ overflow: 'visible', display: 'block' }}
             >
-              <circle
-                cx="154"
-                cy="114"
-                r="88"
-                fill="rgba(74, 125, 188, 0.12)"
-                stroke={activeZone === 'inflight' ? BRAND.lightBlue : 'rgba(74, 125, 188, 0.45)'}
-                strokeWidth={activeZone === 'inflight' ? 2.2 : 1.3}
-              />
-              <text
-                x="118"
-                y="96"
-                textAnchor="middle"
-                fill={BRAND.textMuted}
-                fontSize="9.5"
-                fontWeight="700"
-                style={{ fontFamily: BRAND.fontBody, letterSpacing: '0.5px' }}
-              >
-                IN-FLIGHT PREP
-              </text>
-              <text
-                x="118"
-                y="124"
-                textAnchor="middle"
-                fill={BRAND.deepBlue}
-                fontSize="24"
-                fontWeight="600"
-                style={{ fontFamily: BRAND.fontBody }}
-              >
-                {stats.activePrep}
-              </text>
-              <text
-                x="118"
-                y="141"
-                textAnchor="middle"
-                fill={BRAND.textMuted}
-                fontSize="9.5"
-                style={{ fontFamily: BRAND.fontBody }}
-              >
-                TOR &amp; Drafting
-              </text>
-            </g>
+              {nonZeroSlices.length === 0 ? (
+                <g>
+                  <circle cx={pieCx} cy={pieCy} r={pieR} fill={BRAND.surfaceSubtle} stroke={BRAND.border} strokeWidth="1.5" />
+                  <text
+                    x={pieCx}
+                    y={pieCy + 4}
+                    textAnchor="middle"
+                    fill={BRAND.textMuted}
+                    fontSize="12"
+                    fontWeight="600"
+                    style={{ fontFamily: BRAND.fontBody }}
+                  >
+                    No deals
+                  </text>
+                </g>
+              ) : nonZeroSlices.length === 1 ? (
+                (() => {
+                  const s = nonZeroSlices[0]
+                  const isActive = activeSlice === s.id
+                  return (
+                    <g
+                      onMouseEnter={() => setActiveSlice(s.id)}
+                      onClick={() => setActiveSlice(s.id)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <circle
+                        cx={pieCx}
+                        cy={pieCy}
+                        r={isActive ? pieR + 4 : pieR}
+                        fill={s.color}
+                        stroke={BRAND.white}
+                        strokeWidth="2"
+                        style={{ transition: 'r 0.2s ease' }}
+                      />
+                      <text
+                        x={pieCx}
+                        y={pieCy + 5}
+                        textAnchor="middle"
+                        fill={s.labelTextColor}
+                        fontSize="15"
+                        fontWeight="700"
+                        style={{ fontFamily: BRAND.fontHeading, pointerEvents: 'none' }}
+                      >
+                        100%
+                      </text>
+                    </g>
+                  )
+                })()
+              ) : (
+                nonZeroSlices.map((s) => {
+                  const isActive = activeSlice === s.id
+                  const r = isActive ? pieR + 5 : pieR
+                  const pathD = describePieSlice(pieCx, pieCy, r, s.startAngle, s.endAngle)
+                  const labelPos = polarToCartesian(pieCx, pieCy, r * 0.62, s.midAngle)
 
-            {/* Right Circle: Concluded Decisions (Deep Blue) */}
-            <g
-              onMouseEnter={() => setActiveZone('concluded')}
-              onClick={() => setActiveZone('concluded')}
-              style={{ cursor: 'pointer' }}
-            >
-              <circle
-                cx="306"
-                cy="114"
-                r="88"
-                fill="rgba(37, 62, 94, 0.08)"
-                stroke={activeZone === 'concluded' ? BRAND.deepBlue : 'rgba(37, 62, 94, 0.38)'}
-                strokeWidth={activeZone === 'concluded' ? 2.2 : 1.3}
-              />
-              <text
-                x="332"
-                y="49"
-                textAnchor="middle"
-                fill={BRAND.textMuted}
-                fontSize="9.5"
-                fontWeight="700"
-                style={{ fontFamily: BRAND.fontBody, letterSpacing: '0.45px' }}
-              >
-                CONCLUDED ({stats.concluded})
-              </text>
-              <text
-                x="362"
-                y="182"
-                textAnchor="middle"
-                fill={BRAND.textMuted}
-                fontSize="9.5"
-                style={{ fontFamily: BRAND.fontBody }}
-              >
-                Lost: {stats.lost}
-              </text>
-            </g>
+                  return (
+                    <g
+                      key={s.id}
+                      onMouseEnter={() => setActiveSlice(s.id)}
+                      onClick={() => setActiveSlice(s.id)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <path
+                        d={pathD}
+                        fill={s.color}
+                        stroke={BRAND.white}
+                        strokeWidth="2"
+                        opacity={activeSlice && !isActive ? 0.84 : 1}
+                        style={{ transition: 'all 0.2s ease' }}
+                      />
+                      {s.pct >= 9 && (
+                        <text
+                          x={labelPos.x}
+                          y={labelPos.y + 4}
+                          textAnchor="middle"
+                          fill={s.labelTextColor}
+                          fontSize="11.5"
+                          fontWeight="700"
+                          style={{ fontFamily: BRAND.fontBody, pointerEvents: 'none' }}
+                        >
+                          {Math.round(s.pct)}%
+                        </text>
+                      )}
+                    </g>
+                  )
+                })
+              )}
+            </svg>
+          </div>
 
-            {/* Center Overlap Bridge: Submitted / Under Review */}
-            <g
-              onMouseEnter={() => setActiveZone('review')}
-              onClick={() => setActiveZone('review')}
-              style={{ cursor: 'pointer' }}
-            >
-              <rect
-                x="198"
-                y="84"
-                width="64"
-                height="60"
-                rx="12"
-                fill={BRAND.white}
-                fillOpacity="0.92"
-                stroke={activeZone === 'review' ? BRAND.lightBlue : BRAND.border}
-                strokeWidth={activeZone === 'review' ? 1.8 : 1}
-              />
-              <text
-                x="230"
-                y="102"
-                textAnchor="middle"
-                fill={BRAND.textMuted}
-                fontSize="8.5"
-                fontWeight="700"
-                style={{ fontFamily: BRAND.fontBody }}
-              >
-                REVIEW
-              </text>
-              <text
-                x="230"
-                y="124"
-                textAnchor="middle"
-                fill={BRAND.deepBlue}
-                fontSize="18"
-                fontWeight="600"
-                style={{ fontFamily: BRAND.fontBody }}
-              >
-                {stats.underReview}
-              </text>
-              <text
-                x="230"
-                y="137"
-                textAnchor="middle"
-                fill={BRAND.lightBlue}
-                fontSize="8"
-                fontWeight="600"
-                style={{ fontFamily: BRAND.fontBody }}
-              >
-                Pending
-              </text>
-            </g>
+          {/* Interactive Legend Rows */}
+          <div style={{ flex: '1 1 185px', display: 'flex', flexDirection: 'column', gap: 7 }}>
+            {pieSlices.map((s) => {
+              const isActive = activeSlice === s.id
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onMouseEnter={() => setActiveSlice(s.id)}
+                  onClick={() => setActiveSlice(s.id)}
+                  style={{
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '8px 10px',
+                    borderRadius: 9,
+                    border: `1px solid ${isActive ? BRAND.lightBlueBorder : BRAND.border}`,
+                    background: isActive ? BRAND.lightBlueTint : BRAND.white,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 8,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                    <span
+                      style={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: 3,
+                        background: s.color,
+                        flexShrink: 0,
+                      }}
+                    />
+                    <span
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: isActive ? 700 : 600,
+                        color: BRAND.deepBlue,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {s.label}
+                    </span>
+                  </span>
 
-            {/* Nested Spotlight Circle inside Concluded: Signed Wins (Orange Accent) */}
-            <g
-              onMouseEnter={() => setActiveZone('won')}
-              onClick={() => setActiveZone('won')}
-              style={{ cursor: 'pointer' }}
-            >
-              <circle
-                cx="322"
-                cy="116"
-                r="48"
-                fill="rgba(247, 128, 25, 0.13)"
-                stroke={BRAND.orange}
-                strokeWidth={activeZone === 'won' ? 2.4 : 1.5}
-              />
-              <text
-                x="322"
-                y="101"
-                textAnchor="middle"
-                fill={BRAND.orangeDark}
-                fontSize="9"
-                fontWeight="700"
-                style={{ fontFamily: BRAND.fontBody, letterSpacing: '0.5px' }}
-              >
-                SIGNED WON
-              </text>
-              <text
-                x="322"
-                y="128"
-                textAnchor="middle"
-                fill={BRAND.deepBlue}
-                fontSize="24"
-                fontWeight="700"
-                style={{ fontFamily: BRAND.fontHeading }}
-              >
-                {stats.won}
-              </text>
-              <text
-                x="322"
-                y="144"
-                textAnchor="middle"
-                fill={BRAND.orangeDark}
-                fontSize="9.5"
-                fontWeight="700"
-                style={{ fontFamily: BRAND.fontBody }}
-              >
-                {stats.winRatePct}% win
-              </text>
-            </g>
+                  <span style={{ fontSize: 11.5, fontWeight: 700, color: BRAND.deepBlue, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                    {s.count}{' '}
+                    <span style={{ color: BRAND.textMuted, fontWeight: 600 }}>
+                      ({s.pct.toFixed(0)}%)
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
 
-            {/* Subtle Footer Note inside SVG */}
-            <text
-              x="230"
-              y="218"
-              textAnchor="middle"
-              fill={BRAND.textMuted}
-              fontSize="9.5"
-              style={{ fontFamily: BRAND.fontBody }}
-            >
-              {stats.cancelled} Cancelled mandates excluded from both circles
-            </text>
-          </svg>
+            {stats.cancelled > 0 && (
+              <div style={{ fontSize: 10.5, color: BRAND.textMuted, paddingLeft: 4 }}>
+                • {stats.cancelled} Cancelled mandate{stats.cancelled === 1 ? '' : 's'} excluded
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Live Region Inspector Caption */}
+        {/* Live Slice Inspector Caption */}
         <div
           style={{
             background: BRAND.canvas,
@@ -549,11 +567,11 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 12, fontWeight: 700, color: BRAND.deepBlue }}>
-              <span style={{ width: 7, height: 7, borderRadius: '50%', background: currentInspector.dot }} />
-              {currentInspector.title}
+              <span style={{ width: 7, height: 7, borderRadius: '50%', background: currentInspector.color }} />
+              {currentInspector.label}
             </span>
             <span style={{ fontSize: 12, fontWeight: 700, color: BRAND.deepBlue }}>
-              {currentInspector.count} bids
+              {currentInspector.count} bids ({currentInspector.pct.toFixed(1)}%)
             </span>
           </div>
           <div style={{ fontSize: 11.5, color: BRAND.textMuted, lineHeight: 1.45 }}>
@@ -668,7 +686,6 @@ export default function WinRateVelocityPanel({ selectedSbu = 'ALL' }) {
           </div>
 
           <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-            {/* Connecting Track Line */}
             <div
               aria-hidden="true"
               style={{
